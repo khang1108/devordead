@@ -1,0 +1,4 @@
+# DevOrDead sandbox runtime: Python 3.12 (runs as uid 65534, no network, read-only rootfs at runtime)
+FROM python:3.12-alpine
+RUN rm -rf /root/.cache && find / -xdev -perm /6000 -type f -exec chmod a-s {} + 2>/dev/null || true
+USER 65534:65534
