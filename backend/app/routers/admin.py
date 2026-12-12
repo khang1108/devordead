@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
 from ..database import get_db
-from ..security import get_active_user
+from .. import ai, llm
+from ..security import require_admin
 from .knowledge import _load_tree
 
 router = APIRouter(prefix="/admin", tags=["Admin Taxonomy & Moderation (UC17, UC18, BR4)"])
@@ -62,23 +63,23 @@ def _append_log(conn: Any, who: str, what: str) -> None:
 
 
 @router.get("/taxonomy")
-def get_admin_taxonomy(_user: dict = Depends(get_active_user)):
+def get_admin_taxonomy(_user: dict = Depends(require_admin)):
     with get_db() as conn:
         return _load_tree(conn, include_disabled=True)
 
 
 @router.get("/taxonomy/logs")
-def get_taxonomy_logs(_user: dict = Depends(get_active_user)):
+def get_taxonomy_logs(_user: dict = Depends(require_admin)):
     with get_db() as conn:
         rows = conn.execute("SELECT id, at, who, what FROM taxonomy_logs ORDER BY rowid DESC LIMIT 50").fetchall()
         return [dict(r) for r in rows]
 
 
 @router.post("/taxonomy/nodes", status_code=status.HTTP_201_CREATED)
-def create_taxonomy_node(payload: TaxonomyNodePayload, user: dict = Depends(get_active_user)):
+def create_taxonomy_node(payload: TaxonomyNodePayload, user: dict = Depends(require_admin)):
     name = payload.name.strip()
     if not name:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Tên nút danh mục không được để trống.")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Tên nút danh mục không được để trống.")
 
     node_id = f"{payload.kind[:3]}-{uuid.uuid4().hex[:8]}"
     roles_json = json.dumps(payload.roles or [], ensure_ascii=False)
@@ -142,7 +143,7 @@ def create_taxonomy_node(payload: TaxonomyNodePayload, user: dict = Depends(get_
 
 
 @router.patch("/taxonomy/nodes/{node_id}")
-def update_taxonomy_node(node_id: str, payload: TaxonomyUpdatePayload, user: dict = Depends(get_active_user)):
+def update_taxonomy_node(node_id: str, payload: TaxonomyUpdatePayload, user: dict = Depends(require_admin)):
     actor = user.get("name") or "Quản trị viên"
     with get_db() as conn:
         for table in ("taxonomy_domains", "taxonomy_topics", "taxonomy_competencies"):
@@ -165,33 +166,56 @@ def update_taxonomy_node(node_id: str, payload: TaxonomyUpdatePayload, user: dic
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy nút danh mục.")
 
 
+def _topic_has_history(conn: Any, topic_id: str) -> bool:
+    return bool(
+        conn.execute("SELECT 1 FROM voice_attempts WHERE topic_id = ? LIMIT 1", (topic_id,)).fetchone()
+        or conn.execute("SELECT 1 FROM user_topic_stats WHERE topic_id = ? LIMIT 1", (topic_id,)).fetchone()
+    )
+
+
+def _competency_has_history(conn: Any, comp_id: str) -> bool:
+    return bool(conn.execute("SELECT 1 FROM user_competencies WHERE competency_id = ? LIMIT 1", (comp_id,)).fetchone())
+
+
+_IN_USE = "Nút đang được tham chiếu bởi lịch sử luyện tập — hãy vô hiệu hóa thay vì xóa (UC17 · E1)."
+
+
 @router.delete("/taxonomy/nodes/{node_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_taxonomy_node(node_id: str, user: dict = Depends(get_active_user)):
+def delete_taxonomy_node(node_id: str, user: dict = Depends(require_admin)):
     actor = user.get("name") or "Quản trị viên"
     with get_db() as conn:
-        t_row = conn.execute("SELECT name, practiced FROM taxonomy_topics WHERE id = ?", (node_id,)).fetchone()
+        d_row = conn.execute("SELECT name FROM taxonomy_domains WHERE id = ?", (node_id,)).fetchone()
+        if d_row:
+            topic_ids = [r["id"] for r in conn.execute("SELECT id FROM taxonomy_topics WHERE domain_id = ?", (node_id,)).fetchall()]
+            comp_ids = [r["id"] for r in conn.execute(
+                "SELECT c.id FROM taxonomy_competencies c JOIN taxonomy_topics t ON t.id = c.topic_id WHERE t.domain_id = ?", (node_id,)
+            ).fetchall()]
+            if any(_topic_has_history(conn, t) for t in topic_ids) or any(_competency_has_history(conn, c) for c in comp_ids):
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_IN_USE)
+            conn.execute("DELETE FROM taxonomy_domains WHERE id = ?", (node_id,))
+            _append_log(conn, actor, f"Xóa domain “{d_row['name']}”")
+            return
+        t_row = conn.execute("SELECT name FROM taxonomy_topics WHERE id = ?", (node_id,)).fetchone()
         if t_row:
-            if int(t_row["practiced"]) > 0:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="Nút đang được tham chiếu bởi lịch sử luyện tập — hãy vô hiệu hóa thay vì xóa (UC17 · E1).",
-                )
+            comp_ids = [r["id"] for r in conn.execute("SELECT id FROM taxonomy_competencies WHERE topic_id = ?", (node_id,)).fetchall()]
+            if _topic_has_history(conn, node_id) or any(_competency_has_history(conn, c) for c in comp_ids):
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_IN_USE)
             conn.execute("DELETE FROM taxonomy_topics WHERE id = ?", (node_id,))
             _append_log(conn, actor, f"Xóa topic “{t_row['name']}”")
             return
-
-        for table in ("taxonomy_domains", "taxonomy_competencies"):
-            row = conn.execute(f"SELECT name FROM {table} WHERE id = ?", (node_id,)).fetchone()
-            if row:
-                conn.execute(f"DELETE FROM {table} WHERE id = ?", (node_id,))
-                _append_log(conn, actor, f"Xóa nút “{row['name']}”")
-                return
+        c_row = conn.execute("SELECT name FROM taxonomy_competencies WHERE id = ?", (node_id,)).fetchone()
+        if c_row:
+            if _competency_has_history(conn, node_id):
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_IN_USE)
+            conn.execute("DELETE FROM taxonomy_competencies WHERE id = ?", (node_id,))
+            _append_log(conn, actor, f"Xóa năng lực “{c_row['name']}”")
+            return
 
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy nút để xóa.")
 
 
 @router.patch("/taxonomy/reorder", status_code=status.HTTP_204_NO_CONTENT)
-def reorder_taxonomy_nodes(payload: ReorderPayload, _user: dict = Depends(get_active_user)):
+def reorder_taxonomy_nodes(payload: ReorderPayload, _user: dict = Depends(require_admin)):
     with get_db() as conn:
         for idx, nid in enumerate(payload.orderedIds):
             for table in ("taxonomy_domains", "taxonomy_topics", "taxonomy_competencies"):
@@ -199,7 +223,7 @@ def reorder_taxonomy_nodes(payload: ReorderPayload, _user: dict = Depends(get_ac
 
 
 @router.get("/moderation/queue")
-def get_moderation_queue(_user: dict = Depends(get_active_user)):
+def get_moderation_queue(_user: dict = Depends(require_admin)):
     with get_db() as conn:
         rows = conn.execute("SELECT * FROM moderation_queue ORDER BY rowid ASC").fetchall()
         return [
@@ -221,7 +245,7 @@ def get_moderation_queue(_user: dict = Depends(get_active_user)):
 
 
 @router.get("/moderation/history")
-def get_moderation_history(_user: dict = Depends(get_active_user)):
+def get_moderation_history(_user: dict = Depends(require_admin)):
     with get_db() as conn:
         rows = conn.execute("SELECT * FROM moderation_history ORDER BY rowid DESC LIMIT 50").fetchall()
         return [
@@ -238,11 +262,11 @@ def get_moderation_history(_user: dict = Depends(get_active_user)):
 
 
 @router.post("/moderation/{item_id}/approve")
-def approve_moderation_item(item_id: str, payload: ModerationDecisionPayload, _user: dict = Depends(get_active_user)):
+def approve_moderation_item(item_id: str, payload: ModerationDecisionPayload, _user: dict = Depends(require_admin)):
     missing = [f for f, v in (("Tiêu đề", payload.title), ("Đáp án tham chiếu", payload.reference), ("Topic", payload.topic), ("Competency", payload.competency)) if not v.strip()]
     if missing:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Thiếu thông tin bắt buộc trước khi phê duyệt (UC18 · E1): {', '.join(missing)}.",
         )
 
@@ -284,10 +308,10 @@ def approve_moderation_item(item_id: str, payload: ModerationDecisionPayload, _u
 
 
 @router.post("/moderation/{item_id}/reject")
-def reject_moderation_item(item_id: str, payload: RejectPayload, _user: dict = Depends(get_active_user)):
+def reject_moderation_item(item_id: str, payload: RejectPayload, _user: dict = Depends(require_admin)):
     reason = payload.reason.strip()
     if not reason:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Vui lòng nhập lý do từ chối (UC18 · A2).")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Vui lòng nhập lý do từ chối (UC18 · A2).")
 
     processed_at = datetime.now().strftime("%d/%m %H:%M")
     with get_db() as conn:
@@ -311,27 +335,126 @@ def reject_moderation_item(item_id: str, payload: RejectPayload, _user: dict = D
 
 
 @router.post("/moderation/{item_id}/regenerate")
-def regenerate_moderation_item(item_id: str, _user: dict = Depends(get_active_user)):
+def regenerate_moderation_item(item_id: str, _user: dict = Depends(require_admin)):
     with get_db() as conn:
         row = conn.execute("SELECT * FROM moderation_queue WHERE id = ?", (item_id,)).fetchone()
-        if not row:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy mục trong hàng chờ.")
-        next_rev = int(row["revision"]) + 1
-        updated_ref = f"{row['reference']} [Bản tinh chỉnh #{next_rev}: bổ sung ví dụ thực tế và trường hợp biên.]"
-        conn.execute(
-            "UPDATE moderation_queue SET reference = ?, revision = ? WHERE id = ?",
-            (updated_ref, next_rev, item_id),
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy mục trong hàng chờ.")
+    item = dict(row)
+    item["criteria"] = json.loads(row["criteria_json"] or "[]")
+    try:
+        refined, meta = ai.refine_moderation_item(item)
+    except llm.LLMError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Không sinh lại được nội dung: {exc}") from exc
+    next_rev = int(row["revision"]) + 1
+    with get_db() as conn:
+        cur = conn.execute(
+            "UPDATE moderation_queue SET reference = ?, criteria_json = ?, revision = ? WHERE id = ? AND revision = ?",
+            (refined["reference"], json.dumps(refined["criteria"], ensure_ascii=False), next_rev, item_id, row["revision"]),
         )
-        return {
-            "id": row["id"],
-            "kind": row["kind"],
-            "title": row["title"],
-            "source": f"{row['source']} · bản #{next_rev}",
-            "topic": row["topic"],
-            "competency": row["competency"],
-            "difficulty": row["difficulty"],
-            "createdAt": row["created_at"],
-            "reference": updated_ref,
-            "criteria": json.loads(row["criteria_json"] or "[]"),
-            "revision": next_rev,
-        }
+        if cur.rowcount != 1:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Mục đã được cập nhật bởi thao tác khác, hãy tải lại.")
+    return {
+        "id": row["id"],
+        "kind": row["kind"],
+        "title": row["title"],
+        "source": f"{row['source']} · bản #{next_rev}" + (" (AI)" if meta.get("source") == "llm" else ""),
+        "topic": row["topic"],
+        "competency": row["competency"],
+        "difficulty": row["difficulty"],
+        "createdAt": row["created_at"],
+        "reference": refined["reference"],
+        "criteria": refined["criteria"],
+        "revision": next_rev,
+    }
+
+
+# ---------------------------------------------------------------------------------------------
+# UC16: re-evaluation requests handled by an administrator
+# ---------------------------------------------------------------------------------------------
+class ReevaluationDecisionPayload(BaseModel):
+    decision: str  # "accepted" | "rejected"
+    resolution: str
+    newScore: float | None = None
+
+
+@router.get("/reevaluations")
+def list_reevaluations(status_filter: str = "pending", _user: dict = Depends(require_admin)):
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT r.*, rep.type AS report_type, rep.competencies_json, u.name AS user_name
+            FROM reevaluations r
+            JOIN reports rep ON rep.id = r.report_id
+            JOIN users u ON u.id = r.user_id
+            WHERE (? = 'all' OR r.status = ?)
+            ORDER BY r.submitted_at ASC
+            """,
+            (status_filter, status_filter),
+        ).fetchall()
+    out = []
+    for r in rows:
+        comp = next((c for c in json.loads(r["competencies_json"] or "[]") if c.get("id") == r["competency_id"]), {})
+        out.append({
+            "id": r["id"], "reportId": r["report_id"], "reportType": r["report_type"], "candidate": r["user_name"],
+            "competencyId": r["competency_id"], "competencyName": comp.get("name"), "currentScore": comp.get("score"),
+            "evidence": comp.get("evidence"), "reason": r["reason"], "status": r["status"], "submittedAt": r["submitted_at"],
+            "resolution": r["resolution"], "resolvedAt": r["resolved_at"], "newScore": r["new_score"],
+        })
+    return out
+
+
+@router.post("/reevaluations/{request_id}/resolve")
+def resolve_reevaluation(request_id: str, payload: ReevaluationDecisionPayload, user: dict = Depends(require_admin)):
+    if payload.decision not in ("accepted", "rejected"):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Quyết định phải là accepted hoặc rejected.")
+    if not payload.resolution.strip():
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Vui lòng ghi rõ lý do quyết định.")
+    if payload.decision == "accepted" and (payload.newScore is None or not 0 <= payload.newScore <= 10):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Chấp nhận yêu cầu cần điểm mới trong khoảng 0–10.")
+    now = datetime.now().astimezone().isoformat()
+    with get_db() as conn:
+        req = conn.execute("SELECT * FROM reevaluations WHERE id = ?", (request_id,)).fetchone()
+        if not req:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy yêu cầu đánh giá lại.")
+        rep = conn.execute("SELECT * FROM reports WHERE id = ?", (req["report_id"],)).fetchone()
+        comps = json.loads(rep["competencies_json"] or "[]")
+        target = next((c for c in comps if c.get("id") == req["competency_id"]), None)
+        previous = target.get("score") if target else None
+        # Atomic state transition: only one admin decision wins (AT09).
+        cur = conn.execute(
+            """
+            UPDATE reevaluations SET status = ?, resolution = ?, resolved_at = ?, resolved_by = ?, previous_score = ?, new_score = ?
+            WHERE id = ? AND status = 'pending'
+            """,
+            (payload.decision, payload.resolution.strip(), now, user["id"], previous,
+             payload.newScore if payload.decision == "accepted" else None, request_id),
+        )
+        if cur.rowcount != 1:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Yêu cầu này đã được xử lý.")
+        if payload.decision == "accepted" and target is not None:
+            target["previousScore"] = previous
+            target["score"] = round(float(payload.newScore), 1)
+            target["evidence"] = f"{target.get('evidence', '')} [Đã chấm lại bởi quản trị viên: {payload.resolution.strip()}]"
+            overall = rep["overall"]
+            correctness = json.loads(rep["correctness_json"]) if rep["correctness_json"] else None
+            reasoning = json.loads(rep["reasoning_json"]) if rep["reasoning_json"] else None
+            if target["id"] == "c-code" and correctness is not None:
+                correctness["score"] = target["score"]
+            elif reasoning is not None:
+                # BR2: reasoning stays separate from correctness; recompute it from reasoning competencies.
+                rs = [c["score"] for c in comps if c.get("id") != "c-code" and c.get("score") is not None]
+                if rs:
+                    reasoning["score"] = round(sum(rs) / len(rs), 1)
+            parts = [x for x in ((correctness or {}).get("score"), (reasoning or {}).get("score")) if x is not None]
+            if parts:
+                overall = round(sum(parts) / len(parts), 1)
+            conn.execute(
+                "UPDATE reports SET competencies_json = ?, correctness_json = ?, reasoning_json = ?, overall = ? WHERE id = ?",
+                (json.dumps(comps, ensure_ascii=False), json.dumps(correctness, ensure_ascii=False) if correctness else None,
+                 json.dumps(reasoning, ensure_ascii=False) if reasoning else None, overall, rep["id"]),
+            )
+        _append_log(conn, user.get("name") or "Quản trị viên",
+                    f"{'Chấp nhận' if payload.decision == 'accepted' else 'Từ chối'} yêu cầu chấm lại {request_id}")
+    return {"id": request_id, "status": payload.decision, "resolvedAt": now, "previousScore": previous,
+            "newScore": payload.newScore if payload.decision == "accepted" else None}
