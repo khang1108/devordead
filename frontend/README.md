@@ -18,6 +18,7 @@ cp .env.example .env      # cấu hình VITE_API_BASE_URL và VITE_WS_BASE_URL
 npm install
 npm run dev               # http://localhost:5173  (app: /app/)
 npm run typecheck         # tsc --noEmit (strict)
+npm test                  # Vitest unit tests (apiClient, STT, audio, BR1 countdown)
 npm run build             # tsc --noEmit && vite build → frontend/dist
 ```
 

@@ -6,7 +6,9 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@monaco-editor/react": "4.7.0",
@@ -24,7 +26,9 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "6.3.0",
+    "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "vitest": "^5.1.2"
   }
 }
