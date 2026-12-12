@@ -713,7 +713,7 @@ export default function ProblemEditorScreen() {
       className={`lc-pane pe-editor-pane ${isDarkEditor ? "lc-pane--dark pe-editor-pane--dark" : ""}`.trim()}
       aria-label="Trình soạn thảo mã nguồn"
     >
-      <div className="lc-pane__head pe-editor-head">
+      <div className="lc-pane__head">
         <div className="pe-editor-title">
           <svg
             className="pe-editor-title__icon"
