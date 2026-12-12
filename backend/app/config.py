@@ -129,6 +129,18 @@ OAUTH = {
 # still accepted for finalization (network latency), but no new code/turns are accepted.
 INTERVIEW_GRACE_SEC = int(os.getenv("DEVORDEAD_INTERVIEW_GRACE_SEC", "10"))
 
-# Password reset tokens: when no mail transport is configured, the reset link is written to the
-# server log (development). Never returned in the HTTP response.
+# Password reset tokens: the link is emailed over SMTP when DEVORDEAD_SMTP_HOST is set; otherwise
+# it is written to the server log (development). Never returned in the HTTP response.
 RESET_TOKEN_TTL_SEC = int(os.getenv("DEVORDEAD_RESET_TOKEN_TTL", str(30 * 60)))
+
+# SMTP (UC01 password reset email). Empty host = no mail transport.
+SMTP_HOST = os.getenv("DEVORDEAD_SMTP_HOST", "").strip()
+SMTP_PORT = int(os.getenv("DEVORDEAD_SMTP_PORT", "587"))
+SMTP_USERNAME = os.getenv("DEVORDEAD_SMTP_USERNAME", "").strip()
+SMTP_PASSWORD = os.getenv("DEVORDEAD_SMTP_PASSWORD", "")
+SMTP_FROM = os.getenv("DEVORDEAD_SMTP_FROM", "").strip()
+# starttls (port 587), ssl (port 465) or none (local test relay only)
+SMTP_SECURITY = os.getenv("DEVORDEAD_SMTP_SECURITY", "starttls").strip().lower()
+if SMTP_SECURITY not in ("starttls", "ssl", "none"):
+    raise RuntimeError("DEVORDEAD_SMTP_SECURITY must be one of: starttls, ssl, none")
+SMTP_TIMEOUT_SEC = float(os.getenv("DEVORDEAD_SMTP_TIMEOUT", "10"))

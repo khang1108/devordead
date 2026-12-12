@@ -58,8 +58,10 @@ Nếu Docker hoặc image chưa sẵn sàng, `/run` và `/submit` trả 503 — 
 
 ### Đặt lại mật khẩu
 
-`POST /auth/forgot-password` ghi liên kết dùng một lần (TTL `DEVORDEAD_RESET_TOKEN_TTL`) vào **log máy chủ**
-(chưa tích hợp gửi email). Chỉ hash SHA-256 của token được lưu.
+`POST /auth/forgot-password` tạo liên kết dùng một lần (TTL `DEVORDEAD_RESET_TOKEN_TTL`) và **gửi qua email**
+bằng SMTP khi đặt `DEVORDEAD_SMTP_HOST` (xem các biến `DEVORDEAD_SMTP_*` trong `.env.example`). Email được gửi
+sau khi trả response, nên thời gian phản hồi không lộ tài khoản có tồn tại hay không. Khi để trống
+`DEVORDEAD_SMTP_HOST` (môi trường dev), liên kết được ghi vào **log máy chủ**. Chỉ hash SHA-256 của token được lưu.
 
 ## Kiểm thử
 
