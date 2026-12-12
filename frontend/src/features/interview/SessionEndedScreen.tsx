@@ -140,7 +140,7 @@ export default function SessionEndedScreen() {
       ? [`Đã lưu kết quả Sandbox cuối (${passedTests}/${totalTests} test đạt)`]
       : []),
     snapshot.reportId
-      ? `Báo cáo năng lực #${snapshot.reportId} đã được khởi tạo`
+      ? `Báo cáo năng lực #${snapshot.reportId} đã được khởi tạo — máy chủ đang chấm lại mã trong Docker Sandbox và đánh giá lập luận (BR2)`
       : "Bản chụp đã được niêm phong cục bộ; báo cáo chi tiết sẽ đồng bộ khi Backend sẵn sàng",
   ];
 

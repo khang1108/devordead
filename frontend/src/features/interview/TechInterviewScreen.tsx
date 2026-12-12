@@ -13,7 +13,7 @@ import {
   TECH_INTERVIEW_PLAN,
   TEST_STATUS_META,
 } from "@shared/constants";
-import { getErrorMessage } from "@shared/services/apiClient";
+import { ApiError, getErrorMessage } from "@shared/services/apiClient";
 import {
   startMicrophoneStream,
   type LiveMicHandle,
@@ -34,6 +34,7 @@ import type {
 import { codingService } from "@features/coding/coding.service";
 import { AiAvatar, ConfirmDialog, RoomTopBar, TranscriptList } from "./components/Room";
 import { interviewService } from "./interview.service";
+import { useCodeSync, useDeadlineCountdown, useDictation } from "./useInterviewRuntime";
 import "./components/InterviewRoom.css";
 
 const CodeEditor = lazy(() => import("@shared/components/CodeEditor"));
@@ -165,10 +166,13 @@ export default function TechInterviewScreen() {
   const [editorTheme, setEditorTheme] = useState<"light" | "dark">(() => localStore.getEditorTheme());
 
   const [problemDetail, setProblemDetail] = useState<CodingProblem | null>(null);
-  const [lang, setLang] = useState<ProgrammingLanguage>("python");
+  const [lang, setLang] = useState<ProgrammingLanguage>(() => session?.language ?? "python");
   const [fontSize, setFontSize] = useState<number>(() => localStore.getEditorFontSize());
   const [code, setCode] = useState<string>(
-    () => localStore.getCodeDraft(draftKey, "python") ?? DEFAULT_CODE_TEMPLATES.python,
+    () =>
+      session?.code ??
+      localStore.getCodeDraft(draftKey, session?.language ?? "python") ??
+      DEFAULT_CODE_TEMPLATES[session?.language ?? "python"],
   );
   const [savedAt, setSavedAt] = useState<string>(() => nowStamp());
 
@@ -180,7 +184,7 @@ export default function TechInterviewScreen() {
       .then((problem) => {
         if (controller.signal.aborted) return;
         setProblemDetail(problem);
-        const existingDraft = localStore.getCodeDraft(draftKey, "python");
+        const existingDraft = session?.code ?? localStore.getCodeDraft(draftKey, "python");
         if (!existingDraft && problem.starter?.python) {
           setCode(problem.starter.python);
         }
@@ -189,10 +193,12 @@ export default function TechInterviewScreen() {
     return () => controller.abort();
   }, [session?.problemId, draftKey]);
 
-  const [turns, setTurns] = useState<TranscriptTurn[]>(() => session?.initialTurns ?? []);
+  const [turns, setTurns] = useState<TranscriptTurn[]>(() =>
+    session?.turns?.length ? session.turns : session?.initialTurns ?? [],
+  );
   const [hintsUsed, setHintsUsed] = useState<number>(0);
-  const [stageIdx, setStageIdx] = useState<number>(0);
-  const [remainingSec, setRemainingSec] = useState<number>(() => durationMin * 60);
+  const [stageIdx, setStageIdx] = useState<number>(() => session?.stageIndex ?? 0);
+  const remainingSec = useDeadlineCountdown(session, durationMin * 60);
   const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
 
   const [micRequested, setMicRequested] = useState<boolean>(true);
@@ -204,6 +210,7 @@ export default function TechInterviewScreen() {
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
 
   const [draftTurn, setDraftTurn] = useState<string>("");
+  const [dictating, setDictating] = useState<boolean>(false);
   const [sendingTurn, setSendingTurn] = useState<boolean>(false);
   const [requestingHint, setRequestingHint] = useState<boolean>(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
@@ -328,7 +335,12 @@ export default function TechInterviewScreen() {
 
       if (sessionId) {
         try {
-          const res = await interviewService.finalizeSession(sessionId, snapshot);
+          // The server re-runs the code snapshot in the sandbox; client results are display-only (BR1/BR3).
+          const res = await interviewService.finalizeSession(sessionId, {
+            reason,
+            code: snapData.code,
+            language: snapData.lang,
+          });
           if (res.reportId) {
             snapshot.reportId = res.reportId;
             localStore.setLastSnapshot(snapshot);
@@ -358,25 +370,16 @@ export default function TechInterviewScreen() {
     return () => window.clearTimeout(id);
   }, [aiMode]);
 
-  // Bộ đếm ngược 1s thực tế theo BR1
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setRemainingSec((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(id);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
   useEffect(() => {
     if (remainingSec === 0) {
       void finishSession("hard-stop");
     }
   }, [remainingSec, finishSession]);
+
+  const { lastSyncedAt, syncError } = useCodeSync(sessionId, code, lang, !finalizing);
+  const dictation = useDictation(dictating && micRequested && !finalizing, setDraftTurn, { currentText: draftTurn });
+  // Server STT: the clip is uploaded when recording stops; wait for it before sending.
+  const dictationBusy = dictation.transcribing || (dictating && dictation.mode === "server");
 
   function toggleEditorTheme() {
     setEditorTheme((prev) => {
@@ -411,7 +414,7 @@ export default function TechInterviewScreen() {
   async function handleSendTurn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = draftTurn.trim();
-    if (!trimmed || sendingTurn || finalizing) return;
+    if (!trimmed || sendingTurn || finalizing || dictationBusy) return;
 
     const turn: TranscriptTurn = {
       id: `you-${Date.now()}`,
@@ -419,8 +422,12 @@ export default function TechInterviewScreen() {
       text: trimmed,
       timestamp: nowStamp(),
     };
+    const inputSource: "speech" | "text" = dictation.usedRef.current ? "speech" : "text";
+    turn.source = inputSource;
     setTurns((prev) => [...prev, turn]);
     setDraftTurn("");
+    dictation.reset();
+    setDictating(false);
 
     if (!sessionId) {
       setVoiceError(
@@ -435,7 +442,7 @@ export default function TechInterviewScreen() {
     const startedAt = performance.now();
 
     try {
-      const res = await interviewService.sendTurn(sessionId, trimmed);
+      const res = await interviewService.sendTurn(sessionId, trimmed, inputSource);
       setLatencyMs(res.latencyMs ?? Math.round(performance.now() - startedAt));
       if (typeof res.stageIndex === "number") {
         setStageIdx(Math.max(0, Math.min(plan.length - 1, res.stageIndex)));
@@ -451,6 +458,11 @@ export default function TechInterviewScreen() {
       }
     } catch (err) {
       setAiMode("listening");
+      if (err instanceof ApiError && err.status === 409) {
+        // BR1: the server already closed the session (hard stop) — seal and leave.
+        void finishSession("hard-stop");
+        return;
+      }
       setVoiceError(
         `${getErrorMessage(err)} Lượt lập luận của bạn vẫn được giữ nguyên trong transcript cục bộ.`,
       );
@@ -506,8 +518,9 @@ export default function TechInterviewScreen() {
     }
 
     try {
-      const result =
-        mode === "submit"
+      const result = sessionId
+        ? await interviewService.runCode(sessionId, code, lang, mode)
+        : mode === "submit"
           ? await codingService.submitSolution(problemId, lang, code)
           : await codingService.runSampleTests(problemId, lang, code);
       clearStepTimer();
@@ -518,7 +531,15 @@ export default function TechInterviewScreen() {
       }
     } catch (err) {
       clearStepTimer();
-      setSandboxError(getErrorMessage(err));
+      if (err instanceof ApiError && err.status === 409) {
+        void finishSession("hard-stop");
+        return;
+      }
+      setSandboxError(
+        err instanceof ApiError && err.status === 503
+          ? "Docker Sandbox chưa sẵn sàng trên máy chủ (BR3: không chạy mã ngoài sandbox). Mã của bạn vẫn được lưu và sẽ được chấm lại khi sandbox hoạt động."
+          : getErrorMessage(err),
+      );
     } finally {
       setSandboxRunning(false);
     }
@@ -675,6 +696,20 @@ export default function TechInterviewScreen() {
               />
             )}
 
+            {dictationBusy && (
+              <p className="t-body-s c-ink2" role="status" aria-live="polite">
+                {dictation.transcribing
+                  ? "Đang chuyển giọng nói thành văn bản…"
+                  : "Đang ghi âm — bấm “Dừng đọc” để chuyển thành văn bản."}
+              </p>
+            )}
+
+            {dictation.error && micRequested && !micError && (
+              <p className="t-body-s c-ink2" role="status">
+                {dictation.error}
+              </p>
+            )}
+
             {voiceError && (
               <ErrorBanner title="Trạng thái AI Interviewer" message={voiceError} />
             )}
@@ -703,13 +738,34 @@ export default function TechInterviewScreen() {
                 placeholder="Giải thích thuật toán, độ phức tạp O(...) hoặc edge case…"
                 value={draftTurn}
                 disabled={sendingTurn || finalizing}
-                onChange={(e) => setDraftTurn(e.target.value)}
+                onChange={(e) => {
+                  // Typing takes over from dictation so speech never overwrites what the user typed.
+                  setDictating(false);
+                  setDraftTurn(e.target.value);
+                }}
               />
+              <Button
+                type="button"
+                variant={dictating ? "danger" : "secondary"}
+                size="sm"
+                aria-pressed={dictating}
+                disabled={!dictation.supported || !micRequested || sendingTurn || finalizing || dictation.transcribing}
+                title={
+                dictation.supported
+                  ? dictation.mode === "server"
+                    ? "Bấm để ghi âm; bấm lại để chuyển thành văn bản"
+                    : "Bấm để đọc câu trả lời; bấm lại để dừng"
+                  : "Trình duyệt không hỗ trợ nhận dạng giọng nói"
+              }
+                onClick={() => setDictating((v) => !v)}
+              >
+                {dictating ? "■ Dừng đọc" : "🎙 Đọc"}
+              </Button>
               <Button
                 type="submit"
                 variant="primary"
                 size="sm"
-                disabled={!draftTurn.trim() || sendingTurn || finalizing}
+                disabled={!draftTurn.trim() || sendingTurn || finalizing || dictationBusy}
               >
                 {sendingTurn && <span className="spinner" aria-hidden="true" />}
                 Gửi
@@ -931,7 +987,13 @@ export default function TechInterviewScreen() {
       </div>
 
       <div className="lc-pane__foot">
-        <span className="t-mono">Đã lưu snapshot nháp · {savedAt}</span>
+        <span className="t-mono" title={syncError ?? undefined}>
+          {syncError
+            ? `Nháp cục bộ · ${savedAt} · chưa đồng bộ máy chủ`
+            : lastSyncedAt
+              ? `Đã đồng bộ máy chủ · ${new Date(lastSyncedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`
+              : `Đã lưu snapshot nháp · ${savedAt}`}
+        </span>
         <span className="t-mono">
           {lineCount} dòng · {langLabel}
         </span>

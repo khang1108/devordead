@@ -4,7 +4,7 @@ import SplitPane from "@shared/components/SplitPane";
 import Waveform from "@shared/components/Waveform";
 import { Badge, Button, ErrorBanner, ProgressBar, RuleTag } from "@shared/ui";
 import { HR_INTERVIEW_PLAN, STAR_CRITERIA } from "@shared/constants";
-import { getErrorMessage } from "@shared/services/apiClient";
+import { ApiError, getErrorMessage } from "@shared/services/apiClient";
 import {
   speakText,
   startMicrophoneStream,
@@ -22,6 +22,7 @@ import type {
 } from "@shared/types";
 import { AiAvatar, ConfirmDialog, RoomTopBar, TranscriptList } from "./components/Room";
 import { interviewService } from "./interview.service";
+import { useDeadlineCountdown, useDictation } from "./useInterviewRuntime";
 import "./components/InterviewRoom.css";
 
 interface HrRouteState {
@@ -62,29 +63,33 @@ export default function HrInterviewScreen() {
   const sessionId = session?.sessionId;
 
   const [rightTab, setRightTab] = useState<HrRightTab>("transcript");
-  const [remainingSec, setRemainingSec] = useState<number>(() => durationMin * 60);
+  const remainingSec = useDeadlineCountdown(session, durationMin * 60);
   const [micRequested, setMicRequested] = useState<boolean>(true);
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
 
-  const [turns, setTurns] = useState<TranscriptTurn[]>(() => session?.initialTurns ?? []);
-  const [stageIdx, setStageIdx] = useState<number>(0);
+  const [turns, setTurns] = useState<TranscriptTurn[]>(() =>
+    session?.turns?.length ? session.turns : session?.initialTurns ?? [],
+  );
+  const [stageIdx, setStageIdx] = useState<number>(() => session?.stageIndex ?? 0);
   const [aiMode, setAiMode] = useState<AiMode>(() =>
     session?.initialTurns?.some((t) => t.who === "ai") ? "speaking" : "listening",
   );
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [draftText, setDraftText] = useState<string>("");
+  const [dictating, setDictating] = useState<boolean>(false);
   const [sendingTurn, setSendingTurn] = useState<boolean>(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [finalizing, setFinalizing] = useState<boolean>(false);
 
-  const [starChecked, setStarChecked] = useState<Record<StarCriterion["key"], boolean>>({
+  const [starChecked, setStarChecked] = useState<Record<StarCriterion["key"], boolean>>(() => ({
     S: false,
     T: false,
     A: false,
     R: false,
-  });
+    ...(session?.starCovered ?? {}),
+  }));
 
   const micHandleRef = useRef<LiveMicHandle | null>(null);
   const cancelSpeechRef = useRef<(() => void) | null>(null);
@@ -174,7 +179,7 @@ export default function HrInterviewScreen() {
 
       if (sessionId) {
         try {
-          const result = await interviewService.finalizeSession(sessionId, snapshot);
+          const result = await interviewService.finalizeSession(sessionId, { reason });
           if (result.reportId) {
             snapshot.reportId = result.reportId;
             localStore.setLastSnapshot(snapshot);
@@ -196,25 +201,19 @@ export default function HrInterviewScreen() {
     return () => window.clearTimeout(id);
   }, [aiMode]);
 
-  // Đồng hồ đếm ngược 1s thực tế theo BR1
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setRemainingSec((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(id);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
   useEffect(() => {
     if (remainingSec === 0) {
       void finishSession("hard-stop");
     }
   }, [remainingSec, finishSession]);
+
+  // Live English dictation; paused while the AI voice is speaking so TTS is not transcribed.
+  const dictation = useDictation(dictating && micRequested && !finalizing && aiMode !== "speaking", setDraftText, {
+    lang: "en-US",
+    currentText: draftText,
+  });
+  // Server STT: the clip is uploaded when recording stops; wait for it before sending.
+  const dictationBusy = dictation.transcribing || (dictating && dictation.mode === "server");
 
   function toggleStar(key: StarCriterion["key"]) {
     setStarChecked((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -232,7 +231,7 @@ export default function HrInterviewScreen() {
   async function handleSubmitTurn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = draftText.trim();
-    if (!trimmed || sendingTurn || finalizing) return;
+    if (!trimmed || sendingTurn || finalizing || dictationBusy) return;
 
     const candidateTurn: TranscriptTurn = {
       id: `you-${Date.now()}`,
@@ -241,8 +240,12 @@ export default function HrInterviewScreen() {
       timestamp: nowStamp(),
     };
 
+    const inputSource: "speech" | "text" = dictation.usedRef.current ? "speech" : "text";
+    candidateTurn.source = inputSource;
     setTurns((prev) => [...prev, candidateTurn]);
     setDraftText("");
+    dictation.reset();
+    setDictating(false);
     setRightTab("transcript");
 
     if (!sessionId) {
@@ -258,7 +261,7 @@ export default function HrInterviewScreen() {
     const startedAt = performance.now();
 
     try {
-      const res = await interviewService.sendTurn(sessionId, trimmed);
+      const res = await interviewService.sendTurn(sessionId, trimmed, inputSource);
       const elapsedMs = res.latencyMs ?? Math.round(performance.now() - startedAt);
       setLatencyMs(elapsedMs);
 
@@ -285,6 +288,10 @@ export default function HrInterviewScreen() {
       }
     } catch (err) {
       setAiMode("listening");
+      if (err instanceof ApiError && err.status === 409) {
+        void finishSession("hard-stop");
+        return;
+      }
       setApiError(
         `${getErrorMessage(err)} Lượt trả lời của bạn vẫn được giữ nguyên trong transcript cục bộ.`,
       );
@@ -402,6 +409,20 @@ export default function HrInterviewScreen() {
             </div>
           )}
 
+          {dictationBusy && (
+              <p className="t-body-s c-ink2" role="status" aria-live="polite">
+                {dictation.transcribing
+                  ? "Đang chuyển giọng nói thành văn bản…"
+                  : "Đang ghi âm — bấm “Dừng đọc” để chuyển thành văn bản."}
+              </p>
+            )}
+
+            {dictation.error && micRequested && !micError && (
+            <p className="t-body-s c-ink2" role="status">
+              {dictation.error}
+            </p>
+          )}
+
           {apiError && (
             <div className="hr-error-slot">
               <ErrorBanner title="Trạng thái kết nối AI Interviewer" message={apiError} />
@@ -421,12 +442,31 @@ export default function HrInterviewScreen() {
               placeholder="Type your English response following Situation → Task → Action → Result..."
               value={draftText}
               disabled={sendingTurn || finalizing}
-              onChange={(e) => setDraftText(e.target.value)}
+              onChange={(e) => {
+                setDictating(false);
+                setDraftText(e.target.value);
+              }}
             />
+              <Button
+              type="button"
+              variant={dictating ? "danger" : "secondary"}
+              aria-pressed={dictating}
+              disabled={!dictation.supported || !micRequested || sendingTurn || finalizing || dictation.transcribing}
+              title={
+                dictation.supported
+                  ? dictation.mode === "server"
+                    ? "Bấm để ghi âm; bấm lại để chuyển thành văn bản"
+                    : "Bấm để đọc câu trả lời; bấm lại để dừng"
+                  : "Trình duyệt không hỗ trợ nhận dạng giọng nói"
+              }
+              onClick={() => setDictating((v) => !v)}
+              >
+              {dictating ? "■ Dừng đọc" : "🎙 Đọc"}
+              </Button>
             <Button
               type="submit"
               variant="primary"
-              disabled={!draftText.trim() || sendingTurn || finalizing}
+              disabled={!draftText.trim() || sendingTurn || finalizing || dictationBusy}
             >
               {sendingTurn && <span className="spinner" aria-hidden="true" />}
               {sendingTurn ? "Đang gửi…" : "Gửi lượt"}
