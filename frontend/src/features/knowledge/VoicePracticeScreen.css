@@ -363,6 +363,15 @@
 }
 
 @media (max-width: 680px) {
+  .voice__grid .lc-pane__head {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding-block: 4px;
+  }
+  .voice__grid .lc-pane__tabs {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+  }
   .voice__pane-body {
     padding: 14px 16px;
   }
