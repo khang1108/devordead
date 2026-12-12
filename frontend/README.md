@@ -19,6 +19,8 @@ npm install
 npm run dev               # http://localhost:5173  (app: /app/)
 npm run typecheck         # tsc --noEmit (strict)
 npm test                  # Vitest unit tests (apiClient, STT, audio, BR1 countdown)
+npx playwright install chromium  # cài trình duyệt E2E (chỉ 1 lần)
+npm run test:e2e          # Playwright E2E cho 3 luồng chính (tự khởi động backend + Vite)
 npm run build             # tsc --noEmit && vite build → frontend/dist
 ```
 
