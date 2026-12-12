@@ -1,0 +1,130 @@
+{
+ "title": "Điều hướng và hành trình chính",
+ "relations": [
+  {
+   "a": "LAND",
+   "b": "LOGIN",
+   "text": "Trang giới thiệu → Đăng nhập"
+  },
+  {
+   "a": "LOGIN",
+   "b": "PROF",
+   "text": "Đăng nhập → Hồ sơ mục tiêu"
+  },
+  {
+   "a": "PROF",
+   "b": "DASH",
+   "text": "Hồ sơ mục tiêu → Tổng quan"
+  },
+  {
+   "a": "DASH",
+   "b": "KNOW",
+   "text": "Tổng quan → Kho tri thức"
+  },
+  {
+   "a": "DASH",
+   "b": "PROB",
+   "text": "Tổng quan → Ngân hàng bài tập"
+  },
+  {
+   "a": "DASH",
+   "b": "SETUP",
+   "text": "Tổng quan → Cấu hình phỏng vấn"
+  },
+  {
+   "a": "KNOW",
+   "b": "VOICE",
+   "text": "Kho tri thức → Luyện kiến thức"
+  },
+  {
+   "a": "PROB",
+   "b": "EDIT",
+   "text": "Ngân hàng bài tập → Coding workbench"
+  },
+  {
+   "a": "VOICE",
+   "b": "ROAD",
+   "text": "Luyện kiến thức → Lộ trình học"
+  },
+  {
+   "a": "EDIT",
+   "b": "ROAD",
+   "text": "Coding workbench → Lộ trình học"
+  },
+  {
+   "a": "ROAD",
+   "b": "KNOW",
+   "text": "Lộ trình học → Kho tri thức"
+  },
+  {
+   "a": "ROAD",
+   "b": "PROB",
+   "text": "Lộ trình học → Ngân hàng bài tập"
+  },
+  {
+   "a": "ROAD",
+   "b": "SETUP",
+   "text": "Lộ trình học → Cấu hình phỏng vấn"
+  },
+  {
+   "a": "SETUP",
+   "b": "HR",
+   "text": "Cấu hình phỏng vấn → Phòng HR"
+  },
+  {
+   "a": "SETUP",
+   "b": "TECH",
+   "text": "Cấu hình phỏng vấn → Phòng Technical"
+  },
+  {
+   "a": "HR",
+   "b": "END",
+   "text": "Phòng HR → Kết thúc, snapshot"
+  },
+  {
+   "a": "TECH",
+   "b": "END",
+   "text": "Phòng Technical → Kết thúc, snapshot"
+  },
+  {
+   "a": "END",
+   "b": "REP",
+   "text": "Kết thúc, snapshot → Báo cáo"
+  },
+  {
+   "a": "END",
+   "b": "PRAC",
+   "text": "Kết thúc, snapshot → Luyện tiếp"
+  },
+  {
+   "a": "REP",
+   "b": "REV",
+   "text": "Báo cáo → Đánh giá lại"
+  },
+  {
+   "a": "REV",
+   "b": "REP",
+   "text": "Đánh giá lại → Báo cáo"
+  },
+  {
+   "a": "REP",
+   "b": "ROAD",
+   "text": "Báo cáo → Lộ trình học"
+  },
+  {
+   "a": "ADMIN",
+   "b": "TAX",
+   "text": "Quản trị viên → Quản lý tri thức"
+  },
+  {
+   "a": "ADMIN",
+   "b": "MOD",
+   "text": "Quản trị viên → Kiểm duyệt nội dung"
+  },
+  {
+   "a": "ADMIN",
+   "b": "RADM",
+   "text": "Quản trị viên → Xem xét yêu cầu"
+  }
+ ]
+}

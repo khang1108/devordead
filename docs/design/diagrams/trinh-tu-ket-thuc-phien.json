@@ -1,0 +1,65 @@
+{
+ "title": "Kết thúc và đánh giá phiên Technical",
+ "relations": [
+  {
+   "a": "U",
+   "b": "A",
+   "text": "Ứng viên gửi lượt nói hoặc bản code kèm event_id"
+  },
+  {
+   "a": "A",
+   "b": "P",
+   "text": "API lưu bản đã nhận trước deadline"
+  },
+  {
+   "a": "A",
+   "b": "U",
+   "text": "API trả ACK và sequence đã lưu"
+  },
+  {
+   "a": "A",
+   "b": "P",
+   "text": "Khóa phiên; chốt snapshot và job trong một transaction"
+  },
+  {
+   "a": "A",
+   "b": "U",
+   "text": "Báo phiên đã đóng, báo cáo chờ đánh giá"
+  },
+  {
+   "a": "A",
+   "b": "Q",
+   "text": "Phân phối job đã ghi bền vững"
+  },
+  {
+   "a": "Q",
+   "b": "S",
+   "text": "Chấm snapshot code đúng phiên bản bài"
+  },
+  {
+   "a": "S",
+   "b": "P",
+   "text": "Lưu kết quả từng test và giới hạn tài nguyên"
+  },
+  {
+   "a": "Q",
+   "b": "L",
+   "text": "Đánh giá transcript và bằng chứng đã chốt"
+  },
+  {
+   "a": "L",
+   "b": "P",
+   "text": "Lưu điểm code/lập luận riêng, rubric và model"
+  },
+  {
+   "a": "L",
+   "b": "P",
+   "text": "Kích hoạt bản đánh giá; cập nhật năng lực và lộ trình hợp lệ"
+  },
+  {
+   "a": "A",
+   "b": "U",
+   "text": "Thông báo report.ready hoặc report.pending"
+  }
+ ]
+}

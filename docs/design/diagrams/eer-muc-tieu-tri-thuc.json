@@ -1,0 +1,85 @@
+{
+ "title": "Sơ đồ EER: mục tiêu và tri thức",
+ "relations": [
+  {
+   "a": "UV",
+   "b": "HS",
+   "text": "Ứng viên (1 — 0..*) — Hồ sơ mục tiêu: sở hữu"
+  },
+  {
+   "a": "HS",
+   "b": "TL",
+   "text": "Hồ sơ mục tiêu (1 — 0..*) — Tài liệu CV/JD: có ngữ cảnh"
+  },
+  {
+   "a": "HS",
+   "b": "KN",
+   "text": "Hồ sơ mục tiêu (1 — 0..*) — Kỹ năng đã xác nhận: xác nhận"
+  },
+  {
+   "a": "HS",
+   "b": "ROLE",
+   "text": "Hồ sơ mục tiêu (0..* — 1) — Role nghề nghiệp: được chọn"
+  },
+  {
+   "a": "HS",
+   "b": "LEVEL",
+   "text": "Hồ sơ mục tiêu (0..* — 1) — Level: được chọn"
+  },
+  {
+   "a": "ROLE",
+   "b": "YC",
+   "text": "Role nghề nghiệp (1 — 0..*) — Yêu cầu năng lực: quy định"
+  },
+  {
+   "a": "LEVEL",
+   "b": "YC",
+   "text": "Level (1 — 0..*) — Yêu cầu năng lực: áp dụng"
+  },
+  {
+   "a": "ROLE",
+   "b": "PB",
+   "text": "Role nghề nghiệp (0..* — 0..*) — Phiên bản nội dung: phù hợp"
+  },
+  {
+   "a": "LEVEL",
+   "b": "PB",
+   "text": "Level (0..* — 0..*) — Phiên bản nội dung: phù hợp"
+  },
+  {
+   "a": "COMP",
+   "b": "YC",
+   "text": "Competency (1 — 0..*) — Yêu cầu năng lực: được yêu cầu"
+  },
+  {
+   "a": "COMP",
+   "b": "PB",
+   "text": "Competency (0..* — 0..*) — Phiên bản nội dung: đánh giá"
+  },
+  {
+   "a": "DOMAIN",
+   "b": "TOPIC",
+   "text": "Domain (1 — 0..*) — Topic: phân cấp"
+  },
+  {
+   "a": "TOPIC",
+   "b": "COMP",
+   "text": "Topic (1 — 0..*) — Competency: phân cấp"
+  },
+  {
+   "a": "COMP",
+   "b": "QH",
+   "text": "Competency (1 — 0..*) Quan hệ tiên quyết: là năng lực tiên quyết"
+  },
+  {
+   "a": "COMP",
+   "b": "QH",
+   "text": "Competency (1 — 0..*) Quan hệ tiên quyết: là năng lực phụ thuộc"
+  },
+  {
+   "a": "ND",
+   "b": "PB",
+   "text": "Nội dung ngân hàng (1 — 0..*) — Phiên bản nội dung: có lịch sử"
+  }
+ ]
+}

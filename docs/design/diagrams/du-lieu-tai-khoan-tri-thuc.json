@@ -1,0 +1,95 @@
+{
+ "title": "Tài khoản, mục tiêu và tri thức",
+ "relations": [
+  {
+   "a": "U",
+   "b": "AI",
+   "text": "Tài khoản (1 — 0..*) — Phương thức xác thực"
+  },
+  {
+   "a": "U",
+   "b": "AT",
+   "text": "Tài khoản (1 — 0..*) — Token xác thực"
+  },
+  {
+   "a": "U",
+   "b": "TP",
+   "text": "Tài khoản (1 — 0..*) — Hồ sơ mục tiêu"
+  },
+  {
+   "a": "U",
+   "b": "SF",
+   "text": "Tài khoản (1 — 0..*) — Tệp lưu trữ"
+  },
+  {
+   "a": "SF",
+   "b": "TCV",
+   "text": "Tệp lưu trữ (0..1 — 0..*) — Phiên bản ngữ cảnh"
+  },
+  {
+   "a": "TP",
+   "b": "TCV",
+   "text": "Hồ sơ mục tiêu (1 — 0..*) — Phiên bản ngữ cảnh"
+  },
+  {
+   "a": "TCV",
+   "b": "TS",
+   "text": "Phiên bản ngữ cảnh (1 — 0..*) — Kỹ năng mục tiêu"
+  },
+  {
+   "a": "C",
+   "b": "TS",
+   "text": "Năng lực (0..1 — 0..*) — Kỹ năng mục tiêu"
+  },
+  {
+   "a": "RF",
+   "b": "CR",
+   "text": "Nhóm nghề (1 — 0..*) — Vị trí nghề nghiệp"
+  },
+  {
+   "a": "CR",
+   "b": "TP",
+   "text": "Vị trí nghề nghiệp (1 — 0..*) — Hồ sơ mục tiêu"
+  },
+  {
+   "a": "EL",
+   "b": "TP",
+   "text": "Cấp độ kinh nghiệm (1 — 0..*) — Hồ sơ mục tiêu"
+  },
+  {
+   "a": "CR",
+   "b": "RLC",
+   "text": "Vị trí nghề nghiệp (1 — 0..*) — Chuẩn năng lực"
+  },
+  {
+   "a": "EL",
+   "b": "RLC",
+   "text": "Cấp độ kinh nghiệm (1 — 0..*) — Chuẩn năng lực"
+  },
+  {
+   "a": "C",
+   "b": "RLC",
+   "text": "Năng lực (1 — 0..*) — Chuẩn năng lực"
+  },
+  {
+   "a": "C",
+   "b": "PR",
+   "text": "Năng lực (1 — 0..*) Quan hệ tiên quyết: năng lực phụ thuộc"
+  },
+  {
+   "a": "C",
+   "b": "PR",
+   "text": "Năng lực (1 — 0..*) Quan hệ tiên quyết: năng lực tiên quyết"
+  },
+  {
+   "a": "T",
+   "b": "C",
+   "text": "Chủ đề (1 — 0..*) — Năng lực"
+  },
+  {
+   "a": "D",
+   "b": "T",
+   "text": "Miền tri thức (1 — 0..*) — Chủ đề"
+  }
+ ]
+}
