@@ -8,11 +8,11 @@ import uuid
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
-from .. import config
+from .. import config, mailer
 from ..database import get_db
 from ..security import (
     create_access_token,
@@ -237,7 +237,7 @@ def oauth_callback(provider: str, code: str | None = None, state: str | None = N
 
 
 @router.post("/forgot-password")
-def forgot_password(payload: ForgotPasswordRequest):
+def forgot_password(payload: ForgotPasswordRequest, background: BackgroundTasks):
     email = payload.email.strip().lower()
     if "@" not in email:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Vui lòng nhập địa chỉ email hợp lệ.")
@@ -249,8 +249,13 @@ def forgot_password(payload: ForgotPasswordRequest):
                 "INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
                 (_hash_token(token), row["id"], time.time() + config.RESET_TOKEN_TTL_SEC),
             )
-            # No mail transport is configured for this project; the link goes to the server log only.
-            log.warning("Password reset link for %s: %s/app/#/reset-password?token=%s", email, config.FRONTEND_URL, token)
+            link = f"{config.FRONTEND_URL}/app/#/reset-password?token={token}"
+            if mailer.is_configured():
+                # Sent after the response so timing does not reveal whether the account exists.
+                background.add_task(mailer.send_password_reset, email, link)
+            else:
+                # Development without SMTP: the link goes to the server log only.
+                log.warning("Password reset link for %s: %s", email, link)
     # Same response whether or not the account exists (no account enumeration).
     return {"message": f"Nếu tài khoản {email} tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi."}
 
