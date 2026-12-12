@@ -8,6 +8,9 @@ from typing import Iterator
 
 from .config import DB_PATH
 
+TWO_SUM_PY = "class Solution:\n    def twoSum(self, nums: list[int], target: int) -> list[int]:\n        # Viết lời giải O(n) bằng bảng băm ở đây\n        pass\n"
+TWO_SUM_JS = "/**\n * @param {number[]} nums\n * @param {number} target\n * @return {number[]}\n */\nfunction twoSum(nums, target) {\n  // Viết lời giải O(n) bằng bảng băm ở đây\n}\n"
+
 
 @contextmanager
 def get_db() -> Iterator[sqlite3.Connection]:
@@ -182,7 +185,6 @@ def init_db() -> None:
                 reason TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'pending',
                 submitted_at TEXT NOT NULL,
-                UNIQUE (report_id, competency_id),
                 FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE
             );
 
@@ -208,10 +210,229 @@ def init_db() -> None:
                 reason TEXT,
                 processed_at TEXT NOT NULL
             );
+
+            -- UC01: external identities (OAuth2) linked to local accounts
+            CREATE TABLE IF NOT EXISTS auth_identities (
+                provider TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY (provider, subject),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS oauth_states (
+                state TEXT PRIMARY KEY,
+                provider TEXT NOT NULL,
+                created_at REAL NOT NULL
+            );
+
+            -- UC01: one-time password reset tokens (only the SHA-256 hash is stored)
+            CREATE TABLE IF NOT EXISTS password_resets (
+                token_hash TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                expires_at REAL NOT NULL,
+                used_at REAL,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            -- UC03: CV/JD context, encrypted at rest
+            CREATE TABLE IF NOT EXISTS user_contexts (
+                user_id TEXT PRIMARY KEY,
+                cv_filename TEXT,
+                cv_text_enc TEXT,
+                jd_text_enc TEXT,
+                summary TEXT,
+                source TEXT,
+                analyzed_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            -- UC15 / AT02: mastery and practice statistics are per user, never shared
+            CREATE TABLE IF NOT EXISTS user_competencies (
+                user_id TEXT NOT NULL,
+                competency_id TEXT NOT NULL,
+                mastery REAL NOT NULL DEFAULT 0,
+                evidence_count INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, competency_id),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS user_topic_stats (
+                user_id TEXT NOT NULL,
+                topic_id TEXT NOT NULL,
+                practiced INTEGER NOT NULL DEFAULT 0,
+                avg_score REAL NOT NULL DEFAULT 0,
+                last_practiced TEXT,
+                PRIMARY KEY (user_id, topic_id),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            -- UC05/UC06: every voice answer and its feedback is kept as evidence
+            CREATE TABLE IF NOT EXISTS voice_attempts (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                topic_id TEXT NOT NULL,
+                question TEXT NOT NULL,
+                transcript TEXT NOT NULL,
+                input_source TEXT NOT NULL,
+                score REAL,
+                feedback_json TEXT NOT NULL,
+                eval_source TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
             """
         )
 
+        _ensure_columns(
+            conn,
+            "interview_sessions",
+            {
+                "deadline_at": "TEXT",
+                "status": "TEXT NOT NULL DEFAULT 'active'",
+                "code": "TEXT",
+                "language": "TEXT",
+                "code_updated_at": "TEXT",
+                "report_id": "TEXT",
+                "end_reason": "TEXT",
+            },
+        )
+        _ensure_columns(conn, "reports", {"evaluation_json": "TEXT"})
+        _ensure_columns(
+            conn,
+            "reevaluations",
+            {
+                "resolution": "TEXT",
+                "resolved_at": "TEXT",
+                "resolved_by": "TEXT",
+                "previous_score": "REAL",
+                "new_score": "REAL",
+            },
+        )
+        # A competency may have at most one *open* re-evaluation request; resolved ones are history.
+        conn.execute("DROP INDEX IF EXISTS ux_reeval_open")
+        _rebuild_reevaluations_without_unique(conn)
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_reeval_open ON reevaluations(report_id, competency_id) WHERE status = 'pending'"
+        )
+
         _seed_official_catalog(conn)
+        _ensure_starters(conn)
+        _seed_admin(conn)
+
+
+# C++ / Java starter code for every official problem (F08: four languages).
+_EXTRA_STARTERS: dict[str, dict[str, str]] = {
+    "003": {
+        "cpp": "class Solution {\npublic:\n    int lengthOfLongestSubstring(string s) {\n        // Viết lời giải Sliding Window ở đây\n        return 0;\n    }\n};\n",
+        "java": "class Solution {\n    public int lengthOfLongestSubstring(String s) {\n        // Viết lời giải Sliding Window ở đây\n        return 0;\n    }\n}\n",
+    },
+    "004": {
+        "cpp": "class Solution {\npublic:\n    vector<vector<int>> merge(vector<vector<int>>& intervals) {\n        // Viết lời giải ở đây\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[][] merge(int[][] intervals) {\n        // Viết lời giải ở đây\n        return new int[0][];\n    }\n}\n",
+    },
+    "005": {
+        "cpp": "class Solution {\npublic:\n    vector<int> topKFrequent(vector<int>& nums, int k) {\n        // Viết lời giải ở đây\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public int[] topKFrequent(int[] nums, int k) {\n        // Viết lời giải ở đây\n        return new int[0];\n    }\n}\n",
+    },
+    "006": {
+        "cpp": "class Solution {\npublic:\n    vector<bool> allowRequests(int capacity, double rate, vector<double>& timestamps) {\n        // Viết lời giải Token Bucket ở đây\n        return {};\n    }\n};\n",
+        "java": "class Solution {\n    public boolean[] allowRequests(int capacity, double rate, double[] timestamps) {\n        // Viết lời giải Token Bucket ở đây\n        return new boolean[0];\n    }\n}\n",
+    },
+}
+
+
+def _ensure_starters(conn: sqlite3.Connection) -> None:
+    # Older databases shipped a complete Two Sum solution as starter code; replace it.
+    row = conn.execute("SELECT starter_json FROM problems WHERE id = '001'").fetchone()
+    if row:
+        starter = json.loads(row["starter_json"] or "{}")
+        if "seen" in starter.get("python", "") or "seen" in starter.get("javascript", ""):
+            starter["python"] = TWO_SUM_PY
+            starter["javascript"] = TWO_SUM_JS
+            conn.execute("UPDATE problems SET starter_json = ? WHERE id = '001'", (json.dumps(starter, ensure_ascii=False),))
+    for pid, extra in _EXTRA_STARTERS.items():
+        row = conn.execute("SELECT starter_json FROM problems WHERE id = ?", (pid,)).fetchone()
+        if not row:
+            continue
+        starter = json.loads(row["starter_json"] or "{}")
+        changed = False
+        for lang, code in extra.items():
+            if lang not in starter:
+                starter[lang] = code
+                changed = True
+        if changed:
+            conn.execute("UPDATE problems SET starter_json = ? WHERE id = ?", (json.dumps(starter, ensure_ascii=False), pid))
+
+
+def _ensure_columns(conn: sqlite3.Connection, table: str, columns: dict[str, str]) -> None:
+    existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    for name, ddl in columns.items():
+        if name not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
+
+
+def _rebuild_reevaluations_without_unique(conn: sqlite3.Connection) -> None:
+    """Older databases declared UNIQUE(report_id, competency_id), which blocks a second request
+    after the first one is resolved. Rebuild the table once without that constraint."""
+    sql_row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'reevaluations'").fetchone()
+    if not sql_row or "UNIQUE (report_id, competency_id)" not in (sql_row["sql"] or ""):
+        return
+    conn.executescript(
+        """
+        CREATE TABLE reevaluations_new (
+            id TEXT PRIMARY KEY,
+            report_id TEXT NOT NULL,
+            user_id TEXT NOT NULL,
+            competency_id TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            submitted_at TEXT NOT NULL,
+            resolution TEXT,
+            resolved_at TEXT,
+            resolved_by TEXT,
+            previous_score REAL,
+            new_score REAL,
+            FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE
+        );
+        INSERT INTO reevaluations_new
+            (id, report_id, user_id, competency_id, reason, status, submitted_at, resolution, resolved_at, resolved_by, previous_score, new_score)
+            SELECT id, report_id, user_id, competency_id, reason, status, submitted_at, resolution, resolved_at, resolved_by, previous_score, new_score
+            FROM reevaluations;
+        DROP TABLE reevaluations;
+        ALTER TABLE reevaluations_new RENAME TO reevaluations;
+        """
+    )
+
+
+def _seed_admin(conn: sqlite3.Connection) -> None:
+    from .config import ADMIN_EMAIL, ADMIN_PASSWORD
+    from .security import derive_initials, hash_password
+
+    if not ADMIN_EMAIL or not ADMIN_PASSWORD:
+        return
+    row = conn.execute("SELECT id, account_role FROM users WHERE email = ?", (ADMIN_EMAIL,)).fetchone()
+    if row:
+        if row["account_role"] != "admin":
+            conn.execute("UPDATE users SET account_role = 'admin' WHERE id = ?", (row["id"],))
+        return
+    name = "Quản trị viên"
+    conn.execute(
+        """
+        INSERT INTO users (id, email, password_hash, name, initials, account_role, role, level, streak_days, created_at)
+        VALUES (?, ?, ?, ?, ?, 'admin', 'Backend', 'Junior', 0, ?)
+        """,
+        (
+            "u-admin",
+            ADMIN_EMAIL,
+            hash_password(ADMIN_PASSWORD),
+            name,
+            derive_initials(name, "QT"),
+            datetime.now().astimezone().isoformat(),
+        ),
+    )
 
 
 def _seed_official_catalog(conn: sqlite3.Connection) -> None:
@@ -403,8 +624,8 @@ def _seed_official_catalog(conn: sqlite3.Connection) -> None:
                 5,
                 "12/11/2026",
                 {
-                    "python": "class Solution:\n    def twoSum(self, nums: list[int], target: int) -> list[int]:\n        # Viết lời giải O(n) bằng bảng băm ở đây\n        seen = {}\n        for i, num in enumerate(nums):\n            need = target - num\n            if need in seen:\n                return [seen[need], i]\n            seen[num] = i\n        return []\n",
-                    "javascript": "/**\n * @param {number[]} nums\n * @param {number} target\n * @return {number[]}\n */\nfunction twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return [];\n}\n",
+                    "python": TWO_SUM_PY,
+                    "javascript": TWO_SUM_JS,
                     "cpp": "class Solution {\npublic:\n    vector<int> twoSum(vector<int>& nums, int target) {\n        // Viết lời giải của bạn ở đây\n        return {};\n    }\n};\n",
                     "java": "class Solution {\n    public int[] twoSum(int[] nums, int target) {\n        // Viết lời giải của bạn ở đây\n        return new int[]{};\n    }\n}\n",
                 },

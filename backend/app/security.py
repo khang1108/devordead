@@ -6,7 +6,6 @@ import hmac
 import json
 import os
 import time
-from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import Header, HTTPException, status
@@ -122,47 +121,59 @@ def get_optional_user(authorization: str | None = Header(default=None)) -> dict[
         return dict(row) if row else None
 
 
-WORKSPACE_USER_ID = "u-workspace"
-
-
 def get_authenticated_user(authorization: str | None = Header(default=None)) -> dict[str, Any]:
-    """Strictly require a valid Bearer JWT token."""
+    """Strictly require a valid Bearer JWT token (AT16: no anonymous/shared workspace account)."""
     user = get_optional_user(authorization)
     if user:
         return user
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Phiên đăng nhập chưa được khởi tạo. Vui lòng đăng ký hoặc đăng nhập.",
+        detail="Phiên đăng nhập chưa được khởi tạo hoặc đã hết hạn. Vui lòng đăng nhập.",
+        headers={"WWW-Authenticate": "Bearer"},
     )
 
 
-def get_active_user(authorization: str | None = Header(default=None)) -> dict[str, Any]:
-    """Return authenticated user if Bearer token is valid; otherwise ensure and return an isolated local workspace profile."""
-    user = get_optional_user(authorization)
-    if user:
-        return user
-    with get_db() as conn:
-        row = conn.execute("SELECT * FROM users WHERE id = ?", (WORKSPACE_USER_ID,)).fetchone()
-        if not row:
-            conn.execute(
-                """
-                INSERT OR IGNORE INTO users
-                (id, email, password_hash, name, initials, account_role, role, level, streak_days, created_at)
-                VALUES (?, ?, ?, ?, ?, 'candidate', 'Backend', 'Fresher', 1, ?)
-                """,
-                (
-                    WORKSPACE_USER_ID,
-                    "workspace@devordead.local",
-                    hash_password(os.urandom(16).hex()),
-                    "Ứng viên DevOrDead",
-                    "UV",
-                    datetime.now(timezone.utc).isoformat(),
-                ),
-            )
-            row = conn.execute("SELECT * FROM users WHERE id = ?", (WORKSPACE_USER_ID,)).fetchone()
-        if row:
-            return dict(row)
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Phiên đăng nhập chưa được khởi tạo. Vui lòng đăng ký hoặc đăng nhập.",
-    )
+# Every candidate-facing endpoint requires authentication.
+get_active_user = get_authenticated_user
+
+
+def require_admin(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """UC17/UC18: only accounts with account_role = 'admin' may manage taxonomy and content."""
+    user = get_authenticated_user(authorization)
+    if (user.get("account_role") or "candidate") != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Chức năng này chỉ dành cho quản trị viên.")
+    return user
+
+
+# --- Encryption at rest for CV/JD text (proposal 2.3) ----------------------------------------
+_fernet = None
+
+
+def _get_fernet():
+    global _fernet
+    if _fernet is None:
+        from cryptography.fernet import Fernet
+
+        from .config import DATA_KEY
+
+        if DATA_KEY:
+            key = DATA_KEY.encode("ascii")
+        else:
+            key = base64.urlsafe_b64encode(hashlib.sha256(("devordead-data:" + JWT_SECRET).encode("utf-8")).digest())
+        _fernet = Fernet(key)
+    return _fernet
+
+
+def encrypt_text(plain: str | None) -> str | None:
+    if plain is None or plain == "":
+        return None
+    return _get_fernet().encrypt(plain.encode("utf-8")).decode("ascii")
+
+
+def decrypt_text(token: str | None) -> str:
+    if not token:
+        return ""
+    try:
+        return _get_fernet().decrypt(token.encode("ascii")).decode("utf-8")
+    except Exception:
+        return ""
