@@ -16,6 +16,7 @@ os.environ["OPENAI_API_KEY"] = ""
 os.environ["DEVORDEAD_GEMINI_API_KEY"] = ""  # STT tests patch app.stt; never call Gemini
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["DEVORDEAD_DISABLE_SWEEPER"] = "1"
+os.environ["DEVORDEAD_SMTP_HOST"] = ""  # mail tests patch app.config; never reach a real SMTP server
 os.environ["DEVORDEAD_JWT_SECRET"] = "test-secret-" + uuid.uuid4().hex
 os.environ["DEVORDEAD_ADMIN_EMAIL"] = "admin@test.local"
 os.environ["DEVORDEAD_ADMIN_PASSWORD"] = "admin-password-123"
