@@ -1,0 +1,55 @@
+{
+ "title": "Vòng đời phiên và kết quả đánh giá",
+ "relations": [
+  {
+   "a": "START",
+   "b": "S1",
+   "text": "Bắt đầu phiên, chốt ngữ cảnh → Đang diễn ra"
+  },
+  {
+   "a": "S1",
+   "b": "S1",
+   "text": "Đang diễn ra → Đang diễn ra: mất kết nối, nối lại khi còn giờ"
+  },
+  {
+   "a": "S1",
+   "b": "S2",
+   "text": "Đang diễn ra → Đã đóng: hết giờ hoặc kết thúc sớm"
+  },
+  {
+   "a": "S1",
+   "b": "S6",
+   "text": "Đang diễn ra → Gián đoạn: sự cố làm thiếu bằng chứng"
+  },
+  {
+   "a": "S2",
+   "b": "S3",
+   "text": "Đã đóng → Chờ đánh giá: chốt code và transcript"
+  },
+  {
+   "a": "S3",
+   "b": "S3",
+   "text": "Chờ đánh giá → Chờ đánh giá: tác vụ chấm lỗi, thử lại có giới hạn"
+  },
+  {
+   "a": "S3",
+   "b": "S4",
+   "text": "Chờ đánh giá → Có kết quả: đánh giá thành công"
+  },
+  {
+   "a": "S4",
+   "b": "S5",
+   "text": "Có kết quả → Chờ xem xét: yêu cầu đánh giá lại có lý do"
+  },
+  {
+   "a": "S5",
+   "b": "S4",
+   "text": "Chờ xem xét → Có kết quả: quản trị viên chốt phiên bản"
+  },
+  {
+   "a": "S6",
+   "b": "END",
+   "text": "Gián đoạn → kết thúc: chỉ xem lại, không cập nhật năng lực"
+  }
+ ]
+}

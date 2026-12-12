@@ -1,0 +1,70 @@
+{
+ "title": "Kiến trúc triển khai và ranh giới tin cậy",
+ "relations": [
+  {
+   "a": "B",
+   "b": "EDGE",
+   "text": "Trình duyệt → Reverse proxy: https · wss"
+  },
+  {
+   "a": "EDGE",
+   "b": "API",
+   "text": "Reverse proxy → FastAPI: rest · ws"
+  },
+  {
+   "a": "API",
+   "b": "EXT",
+   "text": "FastAPI → Nhà cung cấp AI: gọi ai"
+  },
+  {
+   "a": "API",
+   "b": "DB",
+   "text": "FastAPI → PostgreSQL: sql"
+  },
+  {
+   "a": "API",
+   "b": "R",
+   "text": "FastAPI → Redis: đẩy job"
+  },
+  {
+   "a": "API",
+   "b": "F",
+   "text": "FastAPI → Kho tệp riêng tư: lưu tệp"
+  },
+  {
+   "a": "R",
+   "b": "SW",
+   "text": "Redis → Worker chấm code: job"
+  },
+  {
+   "a": "R",
+   "b": "AW",
+   "text": "Redis → Worker AI: job"
+  },
+  {
+   "a": "SW",
+   "b": "BOX",
+   "text": "Worker chấm code → Container tạm: tạo container"
+  },
+  {
+   "a": "SW",
+   "b": "DB",
+   "text": "Worker chấm code → PostgreSQL: kết quả test"
+  },
+  {
+   "a": "AW",
+   "b": "DB",
+   "text": "Worker AI → PostgreSQL: lưu kết quả"
+  },
+  {
+   "a": "AW",
+   "b": "F",
+   "text": "Worker AI → Kho tệp riêng tư: đọc tệp"
+  },
+  {
+   "a": "AW",
+   "b": "EXT",
+   "text": "Worker AI → Nhà cung cấp AI: gọi ai"
+  }
+ ]
+}

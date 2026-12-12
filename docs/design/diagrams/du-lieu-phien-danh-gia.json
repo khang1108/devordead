@@ -1,0 +1,100 @@
+{
+ "title": "Phiên, bằng chứng và đánh giá",
+ "relations": [
+  {
+   "a": "U",
+   "b": "SES",
+   "text": "Tài khoản (1 — 0..*) — Phiên"
+  },
+  {
+   "a": "TP",
+   "b": "SES",
+   "text": "Hồ sơ mục tiêu (1 — 0..*) — Phiên"
+  },
+  {
+   "a": "TCV",
+   "b": "SES",
+   "text": "Phiên bản ngữ cảnh (1 — 0..*) — Phiên"
+  },
+  {
+   "a": "SES",
+   "b": "CT",
+   "text": "Phiên (1 — 0..*) — Lượt hội thoại"
+  },
+  {
+   "a": "CV",
+   "b": "CT",
+   "text": "Phiên bản nội dung (0..1 — 0..*) Lượt hội thoại: câu hỏi chính thức"
+  },
+  {
+   "a": "SES",
+   "b": "EA",
+   "text": "Phiên (1 — 0..*) — Bằng chứng"
+  },
+  {
+   "a": "CT",
+   "b": "EA",
+   "text": "Lượt hội thoại (0..1 — 0..*) — Bằng chứng"
+  },
+  {
+   "a": "SP",
+   "b": "EA",
+   "text": "Bài trong phiên (0..1 — 0..*) — Bằng chứng"
+  },
+  {
+   "a": "EX",
+   "b": "EA",
+   "text": "Lượt chạy mã (0..1 — 0..*) — Bằng chứng"
+  },
+  {
+   "a": "SES",
+   "b": "AS",
+   "text": "Phiên (1 — 0..*) — Bản đánh giá"
+  },
+  {
+   "a": "CT",
+   "b": "AS",
+   "text": "Lượt hội thoại (0..1 — 0..*) — Bản đánh giá"
+  },
+  {
+   "a": "RV",
+   "b": "AS",
+   "text": "Phiên bản rubric (1 — 0..*) — Bản đánh giá"
+  },
+  {
+   "a": "AS",
+   "b": "SC",
+   "text": "Bản đánh giá (1 — 0..*) — Điểm competency"
+  },
+  {
+   "a": "AS",
+   "b": "RR",
+   "text": "Bản đánh giá (0..1 — 0..*) Yêu cầu đánh giá lại: kết quả đề xuất"
+  },
+  {
+   "a": "SC",
+   "b": "RR",
+   "text": "Điểm competency (1 — 0..*) — Yêu cầu đánh giá lại"
+  },
+  {
+   "a": "U",
+   "b": "RR",
+   "text": "Tài khoản (1 — 0..*) — Yêu cầu đánh giá lại"
+  },
+  {
+   "a": "COMP",
+   "b": "SC",
+   "text": "Năng lực (1 — 0..*) — Điểm competency"
+  },
+  {
+   "a": "SC",
+   "b": "SCE",
+   "text": "Điểm competency (1 — 0..*) — Bằng chứng của điểm"
+  },
+  {
+   "a": "EA",
+   "b": "SCE",
+   "text": "Bằng chứng (1 — 0..*) — Bằng chứng của điểm"
+  }
+ ]
+}

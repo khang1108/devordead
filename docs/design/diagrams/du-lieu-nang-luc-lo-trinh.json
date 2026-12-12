@@ -1,0 +1,65 @@
+{
+ "title": "Hồ sơ năng lực, lộ trình và tác vụ",
+ "relations": [
+  {
+   "a": "U",
+   "b": "AJ",
+   "text": "Tài khoản (0..1 — 0..*) — Tác vụ nền"
+  },
+  {
+   "a": "U",
+   "b": "AE",
+   "text": "Tài khoản (0..1 — 0..*) — Nhật ký thao tác"
+  },
+  {
+   "a": "U",
+   "b": "UC",
+   "text": "Tài khoản (1 — 0..*) — Mức thành thạo"
+  },
+  {
+   "a": "COMP",
+   "b": "UC",
+   "text": "Năng lực (1 — 0..*) — Mức thành thạo"
+  },
+  {
+   "a": "UC",
+   "b": "UCS",
+   "text": "Mức thành thạo (1 — 0..*) — Nguồn mức thành thạo"
+  },
+  {
+   "a": "SC",
+   "b": "UCS",
+   "text": "Điểm competency (1 — 0..*) — Nguồn mức thành thạo"
+  },
+  {
+   "a": "COMP",
+   "b": "RI",
+   "text": "Năng lực (0..1 — 0..*) — Mục lộ trình"
+  },
+  {
+   "a": "SC",
+   "b": "RIE",
+   "text": "Điểm competency (1 — 0..*) — Bằng chứng của mục"
+  },
+  {
+   "a": "RI",
+   "b": "RIE",
+   "text": "Mục lộ trình (1 — 0..*) — Bằng chứng của mục"
+  },
+  {
+   "a": "CV",
+   "b": "RI",
+   "text": "Phiên bản nội dung (0..1 — 0..*) — Mục lộ trình"
+  },
+  {
+   "a": "RV",
+   "b": "RI",
+   "text": "Phiên bản lộ trình (1 — 0..*) — Mục lộ trình"
+  },
+  {
+   "a": "TP",
+   "b": "RV",
+   "text": "Hồ sơ mục tiêu (1 — 0..*) — Phiên bản lộ trình"
+  }
+ ]
+}

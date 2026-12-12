@@ -1,0 +1,65 @@
+{
+ "title": "Sơ đồ EER: đánh giá và cá nhân hóa",
+ "relations": [
+  {
+   "a": "PPV",
+   "b": "BCAO",
+   "text": "Phiên phỏng vấn (1 — 0..1) — Báo cáo: sau phiên"
+  },
+  {
+   "a": "BCAO",
+   "b": "PBDG",
+   "text": "Báo cáo (1 — 0..*) — Phiên bản đánh giá: lịch sử"
+  },
+  {
+   "a": "PBDG",
+   "b": "BC",
+   "text": "Phiên bản đánh giá (0..* — 0..*) — Bằng chứng: dựa trên"
+  },
+  {
+   "a": "PBDG",
+   "b": "DC",
+   "text": "Phiên bản đánh giá (1 — 0..*) — Điểm competency: chi tiết"
+  },
+  {
+   "a": "COMP",
+   "b": "DC",
+   "text": "Competency (1 — 0..*) — Điểm competency: được chấm"
+  },
+  {
+   "a": "PBDG",
+   "b": "YC",
+   "text": "Phiên bản đánh giá (1 — 0..*) — Yêu cầu đánh giá lại: xem xét"
+  },
+  {
+   "a": "QTV",
+   "b": "YC",
+   "text": "Quản trị viên (0..1 — 0..*) — Yêu cầu đánh giá lại: xử lý"
+  },
+  {
+   "a": "COMP",
+   "b": "HSNL",
+   "text": "Competency (1 — 0..*) — Hồ sơ năng lực: tổng hợp"
+  },
+  {
+   "a": "UV",
+   "b": "HSNL",
+   "text": "Ứng viên (1 — 0..*) — Hồ sơ năng lực: mức riêng"
+  },
+  {
+   "a": "UV",
+   "b": "PBLT",
+   "text": "Ứng viên (1 — 0..*) — Phiên bản lộ trình: nhận đề xuất"
+  },
+  {
+   "a": "HS",
+   "b": "PBLT",
+   "text": "Hồ sơ mục tiêu (1 — 0..*) — Phiên bản lộ trình: định hướng"
+  },
+  {
+   "a": "PBLT",
+   "b": "MLT",
+   "text": "Phiên bản lộ trình (1 — 0..*) — Mục lộ trình: gồm"
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kết thúc và đánh giá phiên Technical</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --color-paper: #F6F7F8; --color-ink: #111418; --color-muted: #4B5260; --font-sans: 'Geist', system-ui, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif; --font-serif: 'Instrument Serif', 'Noto Serif', Georgia, serif; --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace; }
+body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); padding: 3rem 2rem; }
+.frame { max-width: 960px; margin: 0 auto; }
+.diagram-container { width: 100%; overflow-x: auto; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+h1 { font-family: var(--font-serif); font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+svg { width: 100%; min-width: 960px; display: block; }
+@media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+</style>
+</head>
+<body>
+<div class="frame">
+<p class="eyebrow">Thiết kế kiến trúc · 3.5</p>
+<h1>Kết thúc và đánh giá phiên Technical</h1>
+<div class="diagram-container">
+<svg viewBox="0 24 960 616" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="trinh-tu-ket-thuc-phien-title trinh-tu-ket-thuc-phien-desc" data-diagram="trinh-tu-ket-thuc-phien">
+<title id="trinh-tu-ket-thuc-phien-title">Kết thúc và đánh giá phiên Technical</title>
+<desc id="trinh-tu-ket-thuc-phien-desc">Thứ tự thông điệp từ lúc ứng viên gửi lượt, server chốt phiên khi hết giờ, phát job chấm code và đánh giá, đến khi báo cáo sẵn sàng.</desc>
+<defs>
+<marker id="trinh-tu-ket-thuc-phien-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4B5260"/></marker>
+<marker id="trinh-tu-ket-thuc-phien-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#C42B20"/></marker>
+<marker id="trinh-tu-ket-thuc-phien-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1B6B94"/></marker>
+<marker id="trinh-tu-ket-thuc-phien-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4B5260" stroke-width="1.2"/></marker>
+</defs>
+<rect x="0" y="24" width="960" height="616" fill="#F6F7F8"/>
+<line x1="88" y1="84" x2="88" y2="580" stroke="rgba(17,20,24,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="244" y1="84" x2="244" y2="580" stroke="rgba(17,20,24,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="400" y1="84" x2="400" y2="580" stroke="rgba(17,20,24,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="556" y1="84" x2="556" y2="580" stroke="rgba(17,20,24,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="712" y1="84" x2="712" y2="580" stroke="rgba(17,20,24,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="868" y1="84" x2="868" y2="580" stroke="rgba(17,20,24,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<rect x="188" y="220" width="268" height="32" rx="4" fill="rgba(17,20,24,0.04)" stroke="rgba(17,20,24,0.22)" stroke-width="1"/><text x="322.0" y="240" fill="#4B5260" font-size="13" font-style="italic" font-family="&#x27;Instrument Serif&#x27;, &#x27;Noto Serif&#x27;, Georgia, serif" text-anchor="middle">Hết giờ server hoặc kết thúc sớm</text>
+<g class="dd-edge" data-edge="0" data-a="U" data-b="A"><path d="M 92,124 L 240,124" fill="none" stroke="#4B5260" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/></g>
+<g class="dd-edge" data-edge="1" data-a="A" data-b="P"><path d="M 248,160 L 396,160" fill="none" stroke="#4B5260" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/></g>
+<g class="dd-edge" data-edge="2" data-a="A" data-b="U"><path d="M 240,196 L 92,196" fill="none" stroke="#4B5260" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/></g>
+<g class="dd-edge" data-edge="3" data-a="A" data-b="P"><path d="M 248,276 L 396,276" fill="none" stroke="#4B5260" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/></g>
+<g class="dd-edge" data-edge="4" data-a="A" data-b="U"><path d="M 240,312 L 92,312" fill="none" stroke="#4B5260" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/></g>
+<g class="dd-edge" data-edge="5" data-a="A" data-b="Q"><path d="M 248,348 L 552,348" fill="none" stroke="#4B5260" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/></g>
+<g class="dd-edge" data-edge="6" data-a="Q" data-b="S"><path d="M 560,384 L 708,384" fill="none" stroke="#4B5260" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/></g>
+<g class="dd-edge" data-edge="7" data-a="S" data-b="P"><path d="M 708,420 L 404,420" fill="none" stroke="#4B5260" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/></g>
+<g class="dd-edge" data-edge="8" data-a="Q" data-b="L"><path d="M 560,456 L 864,456" fill="none" stroke="#4B5260" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/></g>
+<g class="dd-edge" data-edge="9" data-a="L" data-b="P"><path d="M 864,492 L 404,492" fill="none" stroke="#4B5260" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/></g>
+<g class="dd-edge" data-edge="10" data-a="L" data-b="P"><path d="M 864,528 L 404,528" fill="none" stroke="#4B5260" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/></g>
+<g class="dd-edge" data-edge="11" data-a="A" data-b="U"><path d="M 240,564 L 92,564" fill="none" stroke="#C42B20" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow-accent)"/></g>
+<g class="dd-label" data-edge="0" data-a="U" data-b="A"><rect x="124" y="104" width="82" height="12" rx="2" fill="#F6F7F8"/><text x="165.0" y="113" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">GỬI LƯỢT/CODE</text></g>
+<g class="dd-label" data-edge="1" data-a="A" data-b="P"><rect x="280" y="140" width="82" height="12" rx="2" fill="#F6F7F8"/><text x="321.0" y="149" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">LƯU TRƯỚC HẠN</text></g>
+<g class="dd-label" data-edge="2" data-a="A" data-b="U"><rect x="122" y="176" width="88" height="12" rx="2" fill="#F6F7F8"/><text x="166.0" y="185" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">ACK + SEQUENCE</text></g>
+<g class="dd-label" data-edge="3" data-a="A" data-b="P"><rect x="280" y="256" width="82" height="12" rx="2" fill="#F6F7F8"/><text x="321.0" y="265" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">CHỐT SNAPSHOT</text></g>
+<g class="dd-label" data-edge="4" data-a="A" data-b="U"><rect x="124" y="292" width="82" height="12" rx="2" fill="#F6F7F8"/><text x="165.0" y="301" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">PHIÊN ĐÃ ĐÓNG</text></g>
+<g class="dd-label" data-edge="5" data-a="A" data-b="Q"><rect x="372" y="328" width="54" height="12" rx="2" fill="#F6F7F8"/><text x="399.0" y="337" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">PHÁT JOB</text></g>
+<g class="dd-label" data-edge="6" data-a="Q" data-b="S"><rect x="604" y="364" width="60" height="12" rx="2" fill="#F6F7F8"/><text x="634.0" y="373" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">CHẤM CODE</text></g>
+<g class="dd-label" data-edge="7" data-a="S" data-b="P"><rect x="518" y="400" width="76" height="12" rx="2" fill="#F6F7F8"/><text x="556.0" y="409" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">KẾT QUẢ TEST</text></g>
+<g class="dd-label" data-edge="8" data-a="Q" data-b="L"><rect x="684" y="436" width="54" height="12" rx="2" fill="#F6F7F8"/><text x="711.0" y="445" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">ĐÁNH GIÁ</text></g>
+<g class="dd-label" data-edge="9" data-a="L" data-b="P"><rect x="592" y="472" width="82" height="12" rx="2" fill="#F6F7F8"/><text x="633.0" y="481" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">ĐIỂM + RUBRIC</text></g>
+<g class="dd-label" data-edge="10" data-a="L" data-b="P"><rect x="604" y="508" width="60" height="12" rx="2" fill="#F6F7F8"/><text x="634.0" y="517" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">KÍCH HOẠT</text></g>
+<g class="dd-label" data-edge="11" data-a="A" data-b="U"><rect x="128" y="544" width="76" height="12" rx="2" fill="#F6F7F8"/><text x="166.0" y="553" fill="#57606F" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" text-anchor="middle" letter-spacing="0.06em">REPORT.READY</text></g>
+<g class="dd-node" data-node="U"><rect x="20" y="40" width="136" height="44" rx="6" fill="#F6F7F8"/><rect x="20" y="40" width="136" height="44" rx="6" fill="rgba(75,82,96,0.10)" stroke="#57606F" stroke-width="1"/><text x="88.0" y="66.0" fill="#111418" font-size="12" font-weight="600" font-family="&#x27;Geist&#x27;, system-ui, &#x27;Segoe UI&#x27;, Roboto, &#x27;Noto Sans&#x27;, Arial, sans-serif" text-anchor="middle">Ứng viên</text></g>
+<g class="dd-node" data-node="A"><rect x="176" y="40" width="136" height="44" rx="6" fill="#F6F7F8"/><rect x="176" y="40" width="136" height="44" rx="6" fill="rgba(196,43,32,0.08)" stroke="#C42B20" stroke-width="1"/><text x="244.0" y="66.0" fill="#111418" font-size="12" font-weight="600" font-family="&#x27;Geist&#x27;, system-ui, &#x27;Segoe UI&#x27;, Roboto, &#x27;Noto Sans&#x27;, Arial, sans-serif" text-anchor="middle">API · điều phối</text></g>
+<g class="dd-node" data-node="P"><rect x="332" y="40" width="136" height="44" rx="6" fill="#F6F7F8"/><rect x="332" y="40" width="136" height="44" rx="6" fill="rgba(17,20,24,0.05)" stroke="#4B5260" stroke-width="1"/><text x="400.0" y="66.0" fill="#111418" font-size="12" font-weight="600" font-family="&#x27;Geist&#x27;, system-ui, &#x27;Segoe UI&#x27;, Roboto, &#x27;Noto Sans&#x27;, Arial, sans-serif" text-anchor="middle">PostgreSQL</text></g>
+<g class="dd-node" data-node="Q"><rect x="488" y="40" width="136" height="44" rx="6" fill="#F6F7F8"/><rect x="488" y="40" width="136" height="44" rx="6" fill="rgba(17,20,24,0.05)" stroke="#4B5260" stroke-width="1"/><text x="556.0" y="66.0" fill="#111418" font-size="12" font-weight="600" font-family="&#x27;Geist&#x27;, system-ui, &#x27;Segoe UI&#x27;, Roboto, &#x27;Noto Sans&#x27;, Arial, sans-serif" text-anchor="middle">Hàng đợi</text></g>
+<g class="dd-node" data-node="S"><rect x="644" y="40" width="136" height="44" rx="6" fill="#F6F7F8"/><rect x="644" y="40" width="136" height="44" rx="6" fill="#ffffff" stroke="#111418" stroke-width="1"/><text x="712.0" y="66.0" fill="#111418" font-size="12" font-weight="600" font-family="&#x27;Geist&#x27;, system-ui, &#x27;Segoe UI&#x27;, Roboto, &#x27;Noto Sans&#x27;, Arial, sans-serif" text-anchor="middle">Sandbox worker</text></g>
+<g class="dd-node" data-node="L"><rect x="800" y="40" width="136" height="44" rx="6" fill="#F6F7F8"/><rect x="800" y="40" width="136" height="44" rx="6" fill="#ffffff" stroke="#111418" stroke-width="1"/><text x="868.0" y="66.0" fill="#111418" font-size="12" font-weight="600" font-family="&#x27;Geist&#x27;, system-ui, &#x27;Segoe UI&#x27;, Roboto, &#x27;Noto Sans&#x27;, Arial, sans-serif" text-anchor="middle">Worker đánh giá</text></g>
+<line x1="24" y1="592" x2="936" y2="592" stroke="rgba(17,20,24,0.1)" stroke-width="0.8"/>
+<text x="24" y="612" fill="#4B5260" font-size="8" font-family="&#x27;Geist Mono&#x27;, ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;DejaVu Sans Mono&#x27;, monospace" letter-spacing="0.14em">CHÚ GIẢI</text>
+<line x1="100" y1="608" x2="124" y2="608" stroke="#4B5260" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/><text x="132" y="611" fill="#4B5260" font-size="9" font-family="&#x27;Geist&#x27;, system-ui, &#x27;Segoe UI&#x27;, Roboto, &#x27;Noto Sans&#x27;, Arial, sans-serif">gọi</text>
+<line x1="190" y1="608" x2="214" y2="608" stroke="#4B5260" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#trinh-tu-ket-thuc-phien-arrow)"/><text x="222" y="611" fill="#4B5260" font-size="9" font-family="&#x27;Geist&#x27;, system-ui, &#x27;Segoe UI&#x27;, Roboto, &#x27;Noto Sans&#x27;, Arial, sans-serif">phản hồi</text>
+<line x1="310" y1="608" x2="334" y2="608" stroke="#C42B20" stroke-width="1.2" marker-end="url(#trinh-tu-ket-thuc-phien-arrow-accent)"/><text x="342" y="611" fill="#4B5260" font-size="9" font-family="&#x27;Geist&#x27;, system-ui, &#x27;Segoe UI&#x27;, Roboto, &#x27;Noto Sans&#x27;, Arial, sans-serif">kết quả chính</text>
+</svg>
+</div>
+</div>
+</body>
+</html>

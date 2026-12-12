@@ -1,0 +1,85 @@
+{
+ "title": "Ngân hàng nội dung và thực thi code",
+ "relations": [
+  {
+   "a": "CI",
+   "b": "CV",
+   "text": "Mục nội dung (1 — 1..*) — Phiên bản nội dung"
+  },
+  {
+   "a": "CV",
+   "b": "CC",
+   "text": "Phiên bản nội dung (1 — 0..*) — Năng lực đánh giá"
+  },
+  {
+   "a": "COMP",
+   "b": "CC",
+   "text": "Năng lực (1 — 0..*) — Năng lực đánh giá"
+  },
+  {
+   "a": "CV",
+   "b": "CA",
+   "text": "Phiên bản nội dung (1 — 0..*) — Đối tượng phù hợp"
+  },
+  {
+   "a": "CR",
+   "b": "CA",
+   "text": "Vị trí nghề nghiệp (1 — 0..*) — Đối tượng phù hợp"
+  },
+  {
+   "a": "EL",
+   "b": "CA",
+   "text": "Cấp độ kinh nghiệm (1 — 0..*) — Đối tượng phù hợp"
+  },
+  {
+   "a": "CV",
+   "b": "TC",
+   "text": "Phiên bản nội dung (1 — 0..*) — Ca kiểm thử"
+  },
+  {
+   "a": "CV",
+   "b": "MR",
+   "text": "Phiên bản nội dung (1 — 0..*) — Lượt kiểm duyệt"
+  },
+  {
+   "a": "USR",
+   "b": "MR",
+   "text": "Tài khoản quản trị (0..1 — 0..*) Lượt kiểm duyệt"
+  },
+  {
+   "a": "SES",
+   "b": "SP",
+   "text": "Phiên (1 — 0..*) — Bài trong phiên"
+  },
+  {
+   "a": "CV",
+   "b": "SP",
+   "text": "Phiên bản nội dung (1 — 0..*) — Bài trong phiên"
+  },
+  {
+   "a": "USR",
+   "b": "EX",
+   "text": "Tài khoản (1 — 0..*) — Lượt chạy mã"
+  },
+  {
+   "a": "SP",
+   "b": "EX",
+   "text": "Bài trong phiên (0..1 — 0..*) — Lượt chạy mã"
+  },
+  {
+   "a": "CV",
+   "b": "EX",
+   "text": "Phiên bản nội dung (1 — 0..*) — Lượt chạy mã"
+  },
+  {
+   "a": "EX",
+   "b": "ETR",
+   "text": "Lượt chạy mã (1 — 0..*) — Kết quả từng test"
+  },
+  {
+   "a": "TC",
+   "b": "ETR",
+   "text": "Ca kiểm thử (1 — 0..*) — Kết quả từng test"
+  }
+ ]
+}

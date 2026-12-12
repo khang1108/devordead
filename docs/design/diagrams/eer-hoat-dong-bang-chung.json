@@ -1,0 +1,75 @@
+{
+ "title": "Sơ đồ EER: hoạt động và bằng chứng",
+ "relations": [
+  {
+   "a": "UV",
+   "b": "PPV",
+   "text": "Ứng viên (1 — 0..*) — Phiên phỏng vấn: tham gia"
+  },
+  {
+   "a": "UV",
+   "b": "PLKT",
+   "text": "Ứng viên (1 — 0..*) — Phiên luyện kiến thức: luyện tập"
+  },
+  {
+   "a": "HS",
+   "b": "PPV",
+   "text": "Hồ sơ mục tiêu (1 — 0..*) — Phiên phỏng vấn: ngữ cảnh"
+  },
+  {
+   "a": "HS",
+   "b": "PLKT",
+   "text": "Hồ sơ mục tiêu (1 — 0..*) — Phiên luyện kiến thức: ngữ cảnh"
+  },
+  {
+   "a": "PPV",
+   "b": "BTP",
+   "text": "Phiên phỏng vấn (1 — 0..*) — Bài trong phiên: giao bài"
+  },
+  {
+   "a": "PPV",
+   "b": "LHT",
+   "text": "Phiên phỏng vấn (1 — 0..*) — Lượt hội thoại: ghi nhận"
+  },
+  {
+   "a": "PPV",
+   "b": "BC",
+   "text": "Phiên phỏng vấn (1 — 0..*) — Bằng chứng: chốt"
+  },
+  {
+   "a": "PLKT",
+   "b": "LHT",
+   "text": "Phiên luyện kiến thức (1 — 0..*) Lượt hội thoại: ghi nhận"
+  },
+  {
+   "a": "PLKT",
+   "b": "BC",
+   "text": "Phiên luyện kiến thức (1 — 0..*) — Bằng chứng: ghi nhận"
+  },
+  {
+   "a": "PBND",
+   "b": "BTP",
+   "text": "Phiên bản nội dung (1 — 0..*) — Bài trong phiên: phiên bản"
+  },
+  {
+   "a": "BTP",
+   "b": "LCM",
+   "text": "Bài trong phiên (0..1 — 0..*) — Lượt chạy mã: khi phỏng vấn"
+  },
+  {
+   "a": "PBND",
+   "b": "LCM",
+   "text": "Phiên bản nội dung (1 — 0..*) — Lượt chạy mã: bộ test"
+  },
+  {
+   "a": "UV",
+   "b": "LCM",
+   "text": "Ứng viên (1 — 0..*) — Lượt chạy mã: chạy mã"
+  },
+  {
+   "a": "LCM",
+   "b": "BC",
+   "text": "Lượt chạy mã (1 — 0..*) — Bằng chứng: coding độc lập"
+  }
+ ]
+}
