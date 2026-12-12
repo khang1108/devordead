@@ -4,3 +4,6 @@ dist
 .env.local
 .DS_Store
 *.mp4
+playwright-report
+test-results
+blob-report
