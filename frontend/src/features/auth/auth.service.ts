@@ -1,13 +1,9 @@
-import { API_BASE_URL, apiGet, apiPost, setAuthToken } from "@shared/services/apiClient";
+import { apiGet, apiPost, setAuthToken } from "@shared/services/apiClient";
 import { localStore } from "@shared/services/localStore";
 import type { AuthSession, LoginPayload, OAuthProvider, RegisterPayload } from "@shared/types";
 
 interface OAuthInitResponse {
-  redirectUrl?: string;
-  url?: string;
-  accessToken?: string;
-  tokenType?: "Bearer";
-  user?: AuthSession["user"];
+  authorizeUrl: string;
 }
 
 export async function login(payload: LoginPayload): Promise<AuthSession> {
@@ -24,22 +20,22 @@ export async function register(payload: RegisterPayload): Promise<AuthSession> {
   return session;
 }
 
-export async function startOAuth(provider: OAuthProvider): Promise<{ redirected: boolean; session?: AuthSession }> {
+/** UC01: redirect the browser to the provider; the backend callback returns to #/login?oauthToken=… */
+export async function startOAuth(provider: OAuthProvider): Promise<void> {
   const response = await apiGet<OAuthInitResponse>(`/auth/oauth/${provider}`);
-  if (response.accessToken && response.user) {
-    const session: AuthSession = {
-      accessToken: response.accessToken,
-      tokenType: response.tokenType ?? "Bearer",
-      user: response.user,
-    };
-    setAuthToken(session.accessToken);
-    localStore.setUser(session.user);
-    return { redirected: false, session };
-  }
+  window.location.assign(response.authorizeUrl);
+}
 
-  const targetUrl = response.redirectUrl ?? response.url ?? `${API_BASE_URL}/auth/oauth/${provider}`;
-  window.location.assign(targetUrl);
-  return { redirected: true };
+/** Finish an OAuth login: store the token handed back by the callback and load the profile. */
+export async function completeOAuth(token: string): Promise<AuthSession["user"]> {
+  setAuthToken(token);
+  const user = await apiGet<AuthSession["user"]>("/auth/me");
+  localStore.setUser(user);
+  return user;
+}
+
+export async function resetPassword(token: string, password: string): Promise<{ message?: string }> {
+  return apiPost<{ message?: string }>("/auth/reset-password", { token, password });
 }
 
 export async function requestPasswordReset(email: string): Promise<{ message?: string }> {
@@ -55,6 +51,8 @@ export const authService = {
   login,
   register,
   startOAuth,
+  completeOAuth,
   requestPasswordReset,
+  resetPassword,
   logout,
 };

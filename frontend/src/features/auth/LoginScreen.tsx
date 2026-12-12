@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Logo from "@shared/components/Logo";
 import { ApiError, getErrorMessage } from "@shared/services/apiClient";
 import type { OAuthProvider, Tone } from "@shared/types";
@@ -81,6 +81,28 @@ export default function LoginScreen() {
   const [banner, setBanner] = useState<AuthBanner | null>(null);
   const [loadingTarget, setLoadingTarget] = useState<LoadingTarget>(null);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // UC01: OAuth callback returns here with ?oauthToken=… or ?oauthError=…
+  useEffect(() => {
+    const token = searchParams.get("oauthToken");
+    const oauthError = searchParams.get("oauthError");
+    if (!token && !oauthError) return;
+    setSearchParams({}, { replace: true });
+    if (oauthError) {
+      setBanner({ tone: "danger", text: oauthError });
+      return;
+    }
+    if (token) {
+      setLoadingTarget("submit");
+      authService
+        .completeOAuth(token)
+        .then((user) => navigate(user.accountRole === "admin" ? "/admin/taxonomy" : "/dashboard", { replace: true }))
+        .catch((err: unknown) => setBanner({ tone: "danger", text: getErrorMessage(err, "Không hoàn tất được đăng nhập OAuth.") }))
+        .finally(() => setLoadingTarget(null));
+    }
+  }, [searchParams, setSearchParams, navigate]);
+
   const switchTab = (nextTab: AuthTab) => {
     setTab(nextTab);
     setFieldErrors({});
@@ -125,8 +147,8 @@ export default function LoginScreen() {
 
     try {
       if (tab === "login") {
-        await authService.login({ email: normalizedEmail, password });
-        navigate("/dashboard");
+        const session = await authService.login({ email: normalizedEmail, password });
+        navigate(session.user.accountRole === "admin" ? "/admin/taxonomy" : "/dashboard");
       } else {
         await authService.register({ email: normalizedEmail, password });
         navigate("/profile");
@@ -152,10 +174,7 @@ export default function LoginScreen() {
     setLoadingTarget(provider);
 
     try {
-      const result = await authService.startOAuth(provider);
-      if (!result.redirected) {
-        navigate("/profile");
-      }
+      await authService.startOAuth(provider);
     } catch (err) {
       setBanner({
         tone: "danger",

@@ -32,6 +32,7 @@ const TOP_CANDIDATE_NAV: readonly NavItemDef[] = [
 const TOP_ADMIN_NAV: readonly NavItemDef[] = [
   ["/admin/taxonomy", "Danh mục tri thức", "tree"],
   ["/admin/moderation", "Kiểm duyệt nội dung", "shield"],
+  ["/admin/reevaluations", "Yêu cầu chấm lại", "report"],
 ];
 
 const CANDIDATE_RAIL: readonly NavGroupDef[] = [
@@ -61,6 +62,7 @@ const ADMIN_RAIL: readonly NavGroupDef[] = [
     [
       ["/admin/taxonomy", "Danh mục tri thức", "tree"],
       ["/admin/moderation", "Kiểm duyệt nội dung", "shield"],
+      ["/admin/reevaluations", "Yêu cầu chấm lại", "report"],
     ],
   ],
 ];
@@ -334,6 +336,7 @@ export default function AppShell({ admin = false }: AppShellProps) {
             </Link>
           )}
 
+          {storedUser?.accountRole === "admin" && (
           <div className="lc-topbar__portal" role="group" aria-label="Chuyển đổi cổng">
             <Link
               to="/dashboard"
@@ -350,6 +353,7 @@ export default function AppShell({ admin = false }: AppShellProps) {
               Quản trị
             </Link>
           </div>
+          )}
 
           <a href="/" className="lc-topbar__icon-btn" title="Về trang giới thiệu" aria-label="Về trang giới thiệu">
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">

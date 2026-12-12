@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { LEVELS, ROLE_COMPETENCY_BLUEPRINT, ROLE_FAMILIES } from "@shared/constants";
 import { getErrorMessage } from "@shared/services/apiClient";
 import { localStore } from "@shared/services/localStore";
-import type { CareerLevel, CvFileMeta, ExtractedSkill, SkillPriority } from "@shared/types";
+import type { CareerLevel, CvFileMeta, ExtractedSkill, ProfileContextStatus, SkillPriority } from "@shared/types";
 import {
   Badge,
   Button,
@@ -72,12 +72,43 @@ export default function ProfileScreen() {
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [analysisSummary, setAnalysisSummary] = useState<string | null>(null);
+  const [analysisSource, setAnalysisSource] = useState<"llm" | "heuristic" | null>(null);
+  const [storedContext, setStoredContext] = useState<ProfileContextStatus | null>(null);
+  const [deletingContext, setDeletingContext] = useState(false);
   const [skills, setSkills] = useState<ExtractedSkill[]>(initialDraft.skills);
   const [newSkillName, setNewSkillName] = useState("");
   const [newSkillPriority, setNewSkillPriority] = useState<SkillPriority>("required");
   const [savingSkills, setSavingSkills] = useState(false);
   const [skillsSaved, setSkillsSaved] = useState(false);
   const [skillsError, setSkillsError] = useState<string | null>(null);
+
+  const refreshStoredContext = () => {
+    void profileService
+      .getContext()
+      .then(setStoredContext)
+      .catch(() => setStoredContext(null));
+  };
+
+  useEffect(() => {
+    refreshStoredContext();
+  }, []);
+
+  const handleDeleteContext = async () => {
+    if (!window.confirm("Xóa vĩnh viễn CV/JD và danh sách kỹ năng đã lưu trên máy chủ?")) return;
+    setDeletingContext(true);
+    try {
+      await profileService.deleteContext();
+      setSkills([]);
+      setAnalysisSummary(null);
+      setAnalysisSource(null);
+      persistCvDraftLocal(null, jdText, []);
+      refreshStoredContext();
+    } catch (err) {
+      setAnalyzeError(getErrorMessage(err, "Không thể xóa dữ liệu CV/JD."));
+    } finally {
+      setDeletingContext(false);
+    }
+  };
 
   // Đồng bộ nhẹ hồ sơ mục tiêu từ API nếu Backend đang hoạt động
   useEffect(() => {
@@ -243,6 +274,8 @@ export default function ProfileScreen() {
       const result = await profileService.analyzeCvJd(formData);
       setSkills(result.skills);
       setAnalysisSummary(result.summary ?? null);
+      setAnalysisSource(result.source ?? null);
+      refreshStoredContext();
       persistCvDraftLocal(cvMeta, jdText, result.skills);
     } catch (err) {
       setAnalyzeError(
@@ -566,7 +599,27 @@ export default function ProfileScreen() {
               />
             )}
 
-            {analysisSummary && <Callout tone="brand">{analysisSummary}</Callout>}
+            {analysisSummary && (
+              <Callout tone={analysisSource === "heuristic" ? "warning" : "brand"}>
+                {analysisSource === "heuristic" && (
+                  <strong>Phân tích dự phòng theo từ khóa (máy chủ chưa cấu hình LLM). </strong>
+                )}
+                {analysisSummary}
+              </Callout>
+            )}
+
+            {storedContext && (storedContext.hasCv || storedContext.hasJd) && (
+              <div className="row between wrap prof-gap-sm">
+                <span className="t-body-s c-ink2">
+                  Đã lưu mã hóa trên máy chủ: {storedContext.hasCv ? `CV (${storedContext.cvFilename ?? "tệp"})` : ""}
+                  {storedContext.hasCv && storedContext.hasJd ? " · " : ""}
+                  {storedContext.hasJd ? "JD" : ""} — dùng để cá nhân hóa phỏng vấn.
+                </span>
+                <Button variant="ghost" size="sm" disabled={deletingContext} onClick={() => void handleDeleteContext()}>
+                  {deletingContext ? "Đang xóa…" : "Xóa dữ liệu CV/JD"}
+                </Button>
+              </div>
+            )}
 
             <div className="prof-section">
               <div className="row between wrap">

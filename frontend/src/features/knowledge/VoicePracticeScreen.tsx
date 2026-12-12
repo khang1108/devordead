@@ -3,7 +3,18 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import * as THREE from "three";
 import Waveform from "@shared/components/Waveform";
 import { getErrorMessage } from "@shared/services/apiClient";
-import { speakText, startMicrophoneStream, type LiveMicHandle } from "@shared/services/audioEngine";
+import {
+  isAudioRecordingSupported,
+  isSpeechRecognitionSupported,
+  speakText,
+  startAudioRecording,
+  startMicrophoneStream,
+  startSpeechRecognition,
+  type AudioRecordingHandle,
+  type LiveMicHandle,
+  type SpeechRecognitionHandle,
+} from "@shared/services/audioEngine";
+import { getSpeechStatus, transcribeAudio } from "@shared/services/transcription.service";
 import { localStore } from "@shared/services/localStore";
 import type { VoiceAnswerEvaluation, VoiceSessionData } from "@shared/types";
 import {
@@ -457,6 +468,27 @@ export default function VoicePracticeScreen() {
   const audioChunksRef = useRef<Blob[]>([]);
   const ttsCancelRef = useRef<(() => void) | null>(null);
   const lastPayloadRef = useRef<EvaluateVoiceAnswerPayload | null>(null);
+  const sttRef = useRef<SpeechRecognitionHandle | null>(null);
+  const speechUsedRef = useRef<boolean>(false);
+  const transcriptRef = useRef<string>("");
+  transcriptRef.current = draftTranscript;
+  const recordingRef = useRef<AudioRecordingHandle | null>(null);
+  const [serverStt, setServerStt] = useState<boolean>(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const sttSupported = serverStt || isSpeechRecognitionSupported();
+
+  // Server-side transcription (Gemini) when the backend has it; otherwise browser Web Speech.
+  useEffect(() => {
+    let cancelled = false;
+    getSpeechStatus()
+      .then((s) => {
+        if (!cancelled) setServerStt(s.serverTranscription && isAudioRecordingSupported());
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const stopTts = useCallback(() => {
     ttsCancelRef.current?.();
@@ -466,6 +498,10 @@ export default function VoicePracticeScreen() {
 
   const stopMicHardware = useCallback((): Promise<Blob | null> => {
     return new Promise((resolve) => {
+      sttRef.current?.stop();
+      sttRef.current = null;
+      recordingRef.current?.cancel();
+      recordingRef.current = null;
       const recorder = mediaRecorderRef.current;
       const handle = micHandleRef.current;
       mediaRecorderRef.current = null;
@@ -550,6 +586,8 @@ export default function VoicePracticeScreen() {
   useEffect(() => {
     return () => {
       ttsCancelRef.current?.();
+      sttRef.current?.stop();
+      sttRef.current = null;
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
         try {
           mediaRecorderRef.current.stop();
@@ -618,19 +656,30 @@ export default function VoicePracticeScreen() {
       setAnalyser(handle.analyser);
       audioChunksRef.current = [];
 
-      if (typeof MediaRecorder !== "undefined") {
-        try {
-          const recorder = new MediaRecorder(handle.stream);
-          recorder.ondataavailable = (ev: BlobEvent) => {
-            if (ev.data.size > 0) {
-              audioChunksRef.current.push(ev.data);
-            }
-          };
-          recorder.start();
-          mediaRecorderRef.current = recorder;
-        } catch {
-          mediaRecorderRef.current = null;
-        }
+      if (serverStt) {
+        // Record the answer; it is transcribed on the server when recording stops (audio is not stored).
+        recordingRef.current = await startAudioRecording(handle.stream);
+        setElapsedSec(0);
+        setPhase("recording");
+        return;
+      }
+
+      // Live speech-to-text into the answer box (browser Web Speech API).
+      const stt = startSpeechRecognition({
+        lang: "vi-VN",
+        initialText: transcriptRef.current,
+        onText: (text) => {
+          speechUsedRef.current = true;
+          transcriptRef.current = text;
+          setDraftTranscript(text);
+        },
+        onError: (message) => setMicError(message),
+      });
+      sttRef.current = stt;
+      if (!stt) {
+        setMicError(
+          "Trình duyệt này không hỗ trợ nhận dạng giọng nói (Web Speech API). Hãy dùng Chrome/Edge hoặc nhập câu trả lời bên dưới.",
+        );
       }
 
       setElapsedSec(0);
@@ -653,9 +702,43 @@ export default function VoicePracticeScreen() {
 
   const stopAndEvaluate = async () => {
     const duration = elapsedSec;
-    const blob = await stopMicHardware();
+    const recording = recordingRef.current;
+    recordingRef.current = null;
+    const audio = recording ? await recording.stop() : null;
+    await stopMicHardware();
+    let spoken = transcriptRef.current.trim();
+
+    if (audio && hasActiveSession) {
+      setEvalError(null);
+      setPhase("evaluating");
+      setTranscribing(true);
+      try {
+        const result = await transcribeAudio(audio, "vi-VN");
+        const text = result.text.trim();
+        if (text) {
+          spoken = spoken ? `${spoken} ${text}` : text;
+          speechUsedRef.current = true;
+          transcriptRef.current = spoken;
+          setDraftTranscript(spoken);
+        }
+      } catch (err) {
+        setEvalError(getErrorMessage(err, "Không thể chuyển giọng nói thành văn bản. Hãy thử lại hoặc nhập câu trả lời."));
+        setPhase("ready");
+        return;
+      } finally {
+        setTranscribing(false);
+      }
+    }
 
     if (!hasActiveSession) {
+      setPhase("ready");
+      return;
+    }
+
+    if (!spoken) {
+      setEvalError(
+        "Chưa nhận dạng được nội dung nào từ giọng nói. Hãy thử nói lại hoặc nhập câu trả lời bằng văn bản.",
+      );
       setPhase("ready");
       return;
     }
@@ -665,8 +748,8 @@ export default function VoicePracticeScreen() {
       questionIndex: index,
       question: currentQuestion,
       isFollowUp: followUp,
-      transcript: draftTranscript.trim() || undefined,
-      audioBlob: blob ?? undefined,
+      transcript: spoken,
+      inputSource: speechUsedRef.current ? "speech" : "text",
       durationSec: duration,
     });
   };
@@ -680,6 +763,7 @@ export default function VoicePracticeScreen() {
       question: currentQuestion,
       isFollowUp: followUp,
       transcript: draftTranscript.trim(),
+      inputSource: speechUsedRef.current ? "speech" : "text",
       durationSec: elapsedSec,
     });
   };
@@ -697,6 +781,7 @@ export default function VoicePracticeScreen() {
     setFollowUpQuestion(null);
     setElapsedSec(0);
     setDraftTranscript("");
+    speechUsedRef.current = false;
     setEvaluation(null);
     setEvalError(null);
     setMicError(null);
@@ -718,6 +803,7 @@ export default function VoicePracticeScreen() {
     setEvaluation(null);
     setEvalError(null);
     setDraftTranscript("");
+    speechUsedRef.current = false;
     setElapsedSec(0);
     setPhase("ready");
     setTtsPlaying(true);
@@ -864,7 +950,9 @@ export default function VoicePracticeScreen() {
                             : phase === "recording"
                               ? "Đang lắng nghe"
                               : phase === "evaluating"
-                                ? "Đang chấm..."
+                                ? transcribing
+                                  ? "Đang chuyển giọng nói..."
+                                  : "Đang chấm..."
                                 : "AI sẵn sàng"}
                         </span>
                       </div>
@@ -926,7 +1014,9 @@ export default function VoicePracticeScreen() {
                           {phase === "recording"
                             ? "Đang thu âm lượt trả lời"
                             : phase === "evaluating"
-                              ? "Đang nhận dạng STT & phân tích rubric..."
+                              ? transcribing
+                                ? "Đang chuyển giọng nói thành văn bản..."
+                                : "Đang phân tích rubric..."
                               : phase === "feedback" && fb
                                 ? `Đã chấm xong · Phản hồi ${formatLatency(fb.latencyMs)}`
                                 : hasActiveSession
@@ -974,8 +1064,8 @@ export default function VoicePracticeScreen() {
                         )}
                         {phase === "evaluating" && (
                           <Button variant="secondary" disabled>
-                            <span className="spinner" aria-hidden="true" /> Đang đánh giá câu trả
-                            lời...
+                            <span className="spinner" aria-hidden="true" />{" "}
+                            {transcribing ? "Đang chuyển giọng nói..." : "Đang đánh giá câu trả lời..."}
                           </Button>
                         )}
                         {phase === "feedback" && (
@@ -1027,7 +1117,11 @@ export default function VoicePracticeScreen() {
                         />
                         <div className="row between wrap">
                           <span className="t-body-s c-ink2">
-                            Hỗ trợ chấm đồng thời từ tệp âm thanh hoặc bản ghi văn bản.
+                            {serverStt
+                              ? "Khi dừng ghi âm, lời nói được chuyển thành văn bản trên máy chủ, hiện ở ô này và được chấm ngay."
+                              : sttSupported
+                              ? "Khi ghi âm, lời nói được nhận dạng trực tiếp vào ô này; bạn có thể sửa trước khi gửi."
+                              : "Trình duyệt không hỗ trợ nhận dạng giọng nói — hãy nhập câu trả lời."}
                           </span>
                           <Button
                             variant="secondary"
@@ -1074,7 +1168,12 @@ export default function VoicePracticeScreen() {
                   </div>
 
                   {phase === "feedback" && fb ? (
-                    <Badge tone="success" dot>
+                    <Badge
+                      tone={fb.source === "heuristic" ? "warning" : "success"}
+                      dot
+                      title={fb.source === "heuristic" ? "Chưa cấu hình LLM — đang chấm bằng heuristic dự phòng" : fb.model ?? undefined}
+                    >
+                      {fb.source === "heuristic" ? "Heuristic · " : ""}
                       {formatLatency(fb.latencyMs)}
                     </Badge>
                   ) : (

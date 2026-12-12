@@ -219,7 +219,7 @@ function ReviewForm({ competency, sending, submitError, onCancel, onSubmit }: Re
           <h3 className="t-heading-s">
             {competency.name}{" "}
             <span className="t-mono c-ink2 rep-tabular">
-              ({competency.score.toFixed(1)} / 10)
+              ({competency.score !== null ? `${competency.score.toFixed(1)} / 10` : "Chưa đủ dữ liệu"})
             </span>
           </h3>
         </div>
@@ -381,7 +381,7 @@ function FullReport({ report, requests, sendingId, submitError, onSubmit }: Full
                   const isPending =
                     Boolean(submittedReason) || item.reevaluationStatus === "pending";
                   const barTone: ProgressTone =
-                    item.score < 6 ? "warning" : item.score >= 8 ? "success" : "brand";
+                    item.score === null ? "brand" : item.score < 6 ? "warning" : item.score >= 8 ? "success" : "brand";
                   return (
                     <tr key={item.id} role="row" data-active={activeTarget?.id === item.id}>
                       <th scope="row" role="rowheader">
@@ -389,12 +389,15 @@ function FullReport({ report, requests, sendingId, submitError, onSubmit }: Full
                       </th>
                       <td role="cell">
                         <span className="t-mono rep-score-label rep-tabular">
-                          {item.score.toFixed(1)} / 10
+                          {item.score !== null ? `${item.score.toFixed(1)} / 10` : "Chưa đủ dữ liệu"}
                         </span>
+                        {item.previousScore != null && (
+                          <span className="t-body-s c-ink2"> (trước chấm lại: {item.previousScore.toFixed(1)})</span>
+                        )}
                         <div className="rep-bar-wrap">
                           <ProgressBar
                             label={`Điểm ${item.name}`}
-                            value={item.score / 10}
+                            value={item.score !== null ? item.score / 10 : 0}
                             tone={barTone}
                           />
                         </div>
@@ -412,6 +415,16 @@ function FullReport({ report, requests, sendingId, submitError, onSubmit }: Full
                           {isPending && (
                             <Badge tone="brand" dot className="rep-review-state">
                               Đang xử lý
+                            </Badge>
+                          )}
+                          {!isPending && item.reevaluationStatus === "accepted" && (
+                            <Badge tone="success" dot className="rep-review-state">
+                              Đã chấm lại
+                            </Badge>
+                          )}
+                          {!isPending && item.reevaluationStatus === "rejected" && (
+                            <Badge tone="neutral" dot className="rep-review-state">
+                              Giữ nguyên điểm
                             </Badge>
                           )}
                           <Button
@@ -473,6 +486,7 @@ export default function ReportScreen() {
   const [loadingList, setLoadingList] = useState<boolean>(true);
   const [listError, setListError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState<number>(0);
+  const [detailTick, setDetailTick] = useState<number>(0);
 
   const [detail, setDetail] = useState<EvaluationReport | null>(null);
   const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
@@ -530,6 +544,7 @@ export default function ReportScreen() {
       .then((full) => {
         if (!controller.signal.aborted) {
           setDetail(full);
+          setReports((prev) => prev.map((r) => (r.id === full.id ? { ...r, status: full.status, overall: full.overall } : r)));
           setLoadingDetail(false);
         }
       })
@@ -542,9 +557,34 @@ export default function ReportScreen() {
       });
 
     return () => controller.abort();
-  }, [activeId, listMatch, reloadTick]);
+  }, [activeId, reloadTick, detailTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const activeReport = detail && detail.id === activeId ? detail : listMatch;
+  const [regrading, setRegrading] = useState(false);
+  const [regradeError, setRegradeError] = useState<string | null>(null);
+
+  // A freshly finalized session is graded in the background: poll until the report is done.
+  const isPending = activeReport?.status === "pending";
+  const pendingReason = activeReport?.evaluation?.pendingReason ?? null;
+  useEffect(() => {
+    if (!isPending || pendingReason) return undefined;
+    const t = window.setTimeout(() => setDetailTick((n) => n + 1), 3000);
+    return () => window.clearTimeout(t);
+  }, [isPending, pendingReason, detailTick]);
+
+  async function regrade() {
+    if (!activeReport) return;
+    setRegrading(true);
+    setRegradeError(null);
+    try {
+      await assessmentService.regradeReport(activeReport.id);
+      setDetailTick((n) => n + 1);
+    } catch (err) {
+      setRegradeError(getErrorMessage(err, "Chưa chấm lại được báo cáo."));
+    } finally {
+      setRegrading(false);
+    }
+  }
 
   async function submitReview(competencyId: string, reason: string) {
     if (!activeReport || sending || reviews[activeReport.id]?.[competencyId]) return;
@@ -645,7 +685,9 @@ export default function ReportScreen() {
                       <span className="t-body-s c-ink2 rep-tabular">
                         {item.date} · {item.duration}p
                       </span>
-                      {item.status === "interrupted" || item.overall === null ? (
+                      {item.status === "pending" ? (
+                        <span className="lc-diff lc-diff--easy">Đang chấm</span>
+                      ) : item.status === "interrupted" || item.overall === null ? (
                         <span className="lc-diff lc-diff--medium">Gián đoạn</span>
                       ) : (
                         <span className="t-mono c-ink2 rep-tabular">
@@ -683,7 +725,11 @@ export default function ReportScreen() {
                 <section className="lc-pane rep-pane" aria-label="Thông tin phiên báo cáo">
                   <div className="lc-pane__head">
                     <span className="t-mono c-ink2 rep-tabular">Phiên #{activeReport.id}</span>
-                    {activeReport.status === "interrupted" ? (
+                    {activeReport.status === "pending" ? (
+                      <Badge tone="brand" dot>
+                        Đang chấm
+                      </Badge>
+                    ) : activeReport.status === "interrupted" ? (
                       <Badge tone="warning" dot>
                         Gián đoạn
                       </Badge>
@@ -701,7 +747,25 @@ export default function ReportScreen() {
                   </div>
                 </section>
 
-                {activeReport.status === "interrupted" ? (
+                {activeReport.status === "pending" ? (
+                  <Callout tone="brand" title="Báo cáo đang được chấm">
+                    <div className="col stack-sm">
+                      <p>
+                        Transcript và mã nguồn chốt đã được lưu nguyên vẹn. Điểm đúng đắn (sandbox) và điểm lập luận
+                        (AI) được chấm độc lập (BR2); trang tự cập nhật khi có kết quả.
+                      </p>
+                      {pendingReason && <p className="t-body-s c-ink2">Lý do chưa chấm xong: {pendingReason}</p>}
+                      {regradeError && <p className="t-body-s c-danger">{regradeError}</p>}
+                      {pendingReason && (
+                        <div>
+                          <Button size="sm" disabled={regrading} onClick={() => void regrade()}>
+                            {regrading ? "Đang chấm lại…" : "Chấm lại ngay"}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </Callout>
+                ) : activeReport.status === "interrupted" ? (
                   <Callout tone="warning" title="Phiên phỏng vấn gián đoạn (A2)">
                     <p>
                       Phiên bị gián đoạn — kết quả không tính vào hồ sơ năng lực và không làm thay

@@ -1,4 +1,8 @@
-import { createHashRouter, Link, Navigate } from "react-router-dom";
+import { createHashRouter, Link, Navigate, Outlet, useLocation } from "react-router-dom";
+import { getAuthToken } from "@shared/services/apiClient";
+import { localStore } from "@shared/services/localStore";
+import ResetPasswordScreen from "@features/auth/ResetPasswordScreen";
+import AdminReevaluationScreen from "@features/admin/AdminReevaluationScreen";
 import AppShell from "@app/layouts/AppShell";
 import LoginScreen from "@features/auth/LoginScreen";
 import ProfileScreen from "@features/profile/ProfileScreen";
@@ -26,10 +30,26 @@ function NotFound() {
   );
 }
 
+/** AT16: every app screen requires a signed-in account; admin screens require accountRole = admin. */
+function RequireAuth({ admin = false }: { admin?: boolean }) {
+  const location = useLocation();
+  if (!getAuthToken()) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+  if (admin && localStore.getUser()?.accountRole !== "admin") {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return <Outlet />;
+}
+
 // Hash router: /app/#/dashboard — chạy được trên mọi static hosting, không cần cấu hình rewrite.
 export const router = createHashRouter([
   { path: "/", element: <Navigate to="/login" replace /> },
   { path: "/login", element: <LoginScreen /> }, // UC01
+  { path: "/reset-password", element: <ResetPasswordScreen /> }, // UC01
+  {
+    element: <RequireAuth />,
+    children: [
   {
     element: <AppShell />,
     children: [
@@ -49,11 +69,19 @@ export const router = createHashRouter([
   { path: "/interview/hr", element: <HrInterviewScreen /> }, // UC11
   { path: "/interview/technical", element: <TechInterviewScreen /> }, // UC12
   { path: "/interview/ended", element: <SessionEndedScreen /> }, // UC13
+    ],
+  },
   {
-    element: <AppShell admin />,
+    element: <RequireAuth admin />,
     children: [
-      { path: "/admin/taxonomy", element: <AdminTaxonomyScreen /> }, // UC17
-      { path: "/admin/moderation", element: <AdminModerationScreen /> }, // UC18
+      {
+        element: <AppShell admin />,
+        children: [
+          { path: "/admin/taxonomy", element: <AdminTaxonomyScreen /> }, // UC17
+          { path: "/admin/moderation", element: <AdminModerationScreen /> }, // UC18
+          { path: "/admin/reevaluations", element: <AdminReevaluationScreen /> }, // UC16
+        ],
+      },
     ],
   },
   { path: "*", element: <NotFound /> },

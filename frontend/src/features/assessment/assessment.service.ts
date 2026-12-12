@@ -32,6 +32,11 @@ export const assessmentService = {
     );
   },
 
+  /** AT07: retry grading of a report still pending after an LLM/sandbox failure. */
+  regradeReport(reportId: string): Promise<EvaluationReport> {
+    return apiPost<EvaluationReport>(`/reports/${encodeURIComponent(reportId)}/regrade`, {}, undefined, 120_000);
+  },
+
   getRoadmap(signal?: AbortSignal): Promise<RoadmapData> {
     return apiGet<RoadmapData>("/roadmap", signal);
   },

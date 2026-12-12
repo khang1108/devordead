@@ -19,6 +19,7 @@ export function runSampleTests(
     `/problems/${encodeURIComponent(problemId)}/run`,
     { language, code },
     signal,
+    120_000, // Docker compile + hidden tests can exceed the default 10s
   );
 }
 
@@ -32,6 +33,7 @@ export function submitSolution(
     `/problems/${encodeURIComponent(problemId)}/submit`,
     { language, code },
     signal,
+    120_000, // Docker compile + hidden tests can exceed the default 10s
   );
 }
 

@@ -30,7 +30,40 @@ export interface ModerationDecisionPayload {
   difficulty: Difficulty;
 }
 
+export type ReevaluationStatus = "pending" | "accepted" | "rejected";
+
+export interface AdminReevaluation {
+  id: string;
+  reportId: string;
+  reportType: string;
+  candidate: string;
+  competencyId: string;
+  competencyName?: string | null;
+  currentScore?: number | null;
+  evidence?: string | null;
+  reason: string;
+  status: ReevaluationStatus;
+  submittedAt: string;
+  resolution?: string | null;
+  resolvedAt?: string | null;
+  newScore?: number | null;
+}
+
+export interface ReevaluationDecision {
+  decision: "accepted" | "rejected";
+  resolution: string;
+  newScore?: number | null;
+}
+
 export const adminService = {
+  listReevaluations(statusFilter: ReevaluationStatus | "all" = "pending", signal?: AbortSignal): Promise<AdminReevaluation[]> {
+    return apiGet<AdminReevaluation[]>(`/admin/reevaluations?status_filter=${statusFilter}`, signal);
+  },
+
+  resolveReevaluation(id: string, decision: ReevaluationDecision): Promise<{ id: string; status: ReevaluationStatus }> {
+    return apiPost(`/admin/reevaluations/${encodeURIComponent(id)}/resolve`, decision);
+  },
+
   getTaxonomy(signal?: AbortSignal): Promise<KnowledgeDomain[]> {
     return apiGet<KnowledgeDomain[]>("/admin/taxonomy", signal);
   },

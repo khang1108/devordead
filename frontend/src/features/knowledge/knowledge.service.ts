@@ -12,7 +12,7 @@ export interface EvaluateVoiceAnswerPayload {
   question: string;
   isFollowUp?: boolean;
   transcript?: string;
-  audioBlob?: Blob;
+  inputSource?: "speech" | "text";
   durationSec?: number;
 }
 
@@ -35,22 +35,7 @@ export function evaluateVoiceAnswer(
   payload: EvaluateVoiceAnswerPayload,
   signal?: AbortSignal,
 ): Promise<VoiceAnswerEvaluation> {
-  if (payload.audioBlob) {
-    const formData = new FormData();
-    formData.append("topicId", payload.topicId);
-    formData.append("questionIndex", String(payload.questionIndex));
-    formData.append("question", payload.question);
-    formData.append("isFollowUp", String(Boolean(payload.isFollowUp)));
-    if (payload.transcript) {
-      formData.append("transcript", payload.transcript);
-    }
-    if (typeof payload.durationSec === "number") {
-      formData.append("durationSec", String(payload.durationSec));
-    }
-    formData.append("audio", payload.audioBlob, "answer.webm");
-    return apiPost<VoiceAnswerEvaluation>("/knowledge/voice/evaluate", formData, signal);
-  }
-
+  // Speech is transcribed in the browser (Web Speech API); only text + its source are sent (AT02).
   return apiPost<VoiceAnswerEvaluation>(
     "/knowledge/voice/evaluate",
     {
@@ -59,9 +44,11 @@ export function evaluateVoiceAnswer(
       question: payload.question,
       isFollowUp: Boolean(payload.isFollowUp),
       transcript: payload.transcript ?? "",
+      inputSource: payload.inputSource ?? "text",
       durationSec: payload.durationSec ?? 0,
     },
     signal,
+    60_000,
   );
 }
 
