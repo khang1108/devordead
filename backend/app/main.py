@@ -12,7 +12,7 @@ import os
 from . import config, llm, sandbox, stt
 from .config import CORS_ORIGINS
 from .database import init_db
-from .routers import admin, assessment, auth, coding, interview, knowledge, profile, speech
+from .routers import admin, assessment, auth, coding, exam, interview, knowledge, profile, speech
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("devordead")
@@ -77,6 +77,7 @@ app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(profile.router, prefix=API_PREFIX)
 app.include_router(knowledge.router, prefix=API_PREFIX)
 app.include_router(coding.router, prefix=API_PREFIX)
+app.include_router(exam.router, prefix=API_PREFIX)
 app.include_router(interview.router, prefix=API_PREFIX)
 app.include_router(assessment.router, prefix=API_PREFIX)
 app.include_router(admin.router, prefix=API_PREFIX)
