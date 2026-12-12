@@ -24,7 +24,7 @@ export interface CodingProblem {
   starter?: Partial<Record<ProgrammingLanguage, string>>;
 }
 
-export type SandboxVerdict = "passed" | "failed" | "tle" | "mle" | "re";
+export type SandboxVerdict = "passed" | "failed" | "tle" | "mle" | "re" | "ce" | "skipped";
 
 export type SandboxRunMode = "run" | "submit";
 
@@ -34,6 +34,8 @@ export interface SandboxTestCaseResult {
   timeMs: number;
   memMb: number;
   detail?: string;
+  /** Hidden (official) test: inputs/expected outputs are never shown. */
+  hidden?: boolean;
 }
 
 export interface SandboxExecutionResult {
@@ -47,5 +49,7 @@ export interface SandboxExecutionResult {
   note: string;
   coachTitle?: string;
   coachBody?: string;
+  /** AC | WA | TLE | MLE | RE | CE (suite) or OK for scratchpad runs. */
+  verdict?: string;
   tests: SandboxTestCaseResult[];
 }

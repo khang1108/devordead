@@ -62,4 +62,15 @@ export interface CvJdAnalysisResult {
   skills: ExtractedSkill[];
   summary?: string;
   analyzedAt: string;
+  /** "llm" = analysed by Claude; "heuristic" = keyword fallback when no LLM is configured. */
+  source?: "llm" | "heuristic";
+}
+
+/** Server-side stored (encrypted) CV/JD context used to personalise interviews. */
+export interface ProfileContextStatus {
+  hasCv: boolean;
+  hasJd: boolean;
+  cvFilename: string | null;
+  summary: string | null;
+  analyzedAt: string | null;
 }

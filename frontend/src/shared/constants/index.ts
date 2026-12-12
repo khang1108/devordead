@@ -42,6 +42,8 @@ export const TEST_STATUS_META: Record<SandboxVerdict, LabeledToneMeta> = {
   tle: { label: "TLE", tone: "warning" },
   mle: { label: "MLE", tone: "warning" },
   re: { label: "Runtime error", tone: "danger" },
+  ce: { label: "Compile error", tone: "danger" },
+  skipped: { label: "Không chạy", tone: "neutral" },
 };
 
 export const SANDBOX_STEPS: readonly string[] = [

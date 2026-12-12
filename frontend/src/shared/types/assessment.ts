@@ -21,26 +21,39 @@ export interface DashboardOverview {
   recentReports: EvaluationReport[];
 }
 
-export type ReportStatus = "done" | "interrupted";
+export type ReportStatus = "done" | "pending" | "interrupted";
 
 export interface CodeCorrectnessScore {
   score: number;
   passed: number;
   total: number;
   note: string;
+  verdict?: string | null;
 }
 
 export interface ReasoningScore {
-  score: number;
+  /** null = transcript has too little evidence ("Chưa đủ dữ liệu"), never treated as 0. */
+  score: number | null;
   note: string;
 }
+
+export type ReevaluationStatus = "pending" | "accepted" | "rejected";
 
 export interface ReportCompetency {
   id: string;
   name: string;
-  score: number;
+  /** null when there is not enough evidence for this criterion. */
+  score: number | null;
+  previousScore?: number | null;
   evidence: string;
-  reevaluationStatus?: "pending" | "resolved";
+  reevaluationStatus?: ReevaluationStatus;
+}
+
+export interface ReportEvaluationMeta {
+  source?: "llm" | "heuristic" | null;
+  model?: string | null;
+  gradedAt?: string | null;
+  pendingReason?: string | null;
 }
 
 export interface EvaluationReport {
@@ -59,6 +72,7 @@ export interface EvaluationReport {
   transcript?: TranscriptTurn[];
   codeSnapshot?: string;
   testResults?: SandboxTestCaseResult[];
+  evaluation?: ReportEvaluationMeta | null;
 }
 
 export interface ReevaluationRequestPayload {
@@ -69,7 +83,7 @@ export interface ReevaluationRequestPayload {
 export interface ReevaluationResponse {
   requestId: string;
   competencyId: string;
-  status: "pending" | "resolved";
+  status: ReevaluationStatus;
   submittedAt: string;
 }
 

@@ -42,6 +42,9 @@ export interface VoiceFeedback {
   wrong: string[];
   followUp: string;
   latencyMs?: number;
+  /** "llm" = Claude rubric grading; "heuristic" = offline fallback when no LLM is configured. */
+  source?: "llm" | "heuristic";
+  model?: string | null;
 }
 
 export interface VoiceSessionData {
@@ -51,6 +54,9 @@ export interface VoiceSessionData {
 }
 
 export interface VoiceAnswerEvaluation {
+  attemptId?: string;
+  inputSource?: "speech" | "text";
+  isFollowUp?: boolean;
   transcript: string;
   feedback: VoiceFeedback;
 }

@@ -118,6 +118,18 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         code = "BACKEND_UNAVAILABLE";
       }
 
+      if (response.status === 401 && token) {
+        // Expired or revoked session: drop credentials and return to the login screen.
+        setAuthToken(null);
+        try {
+          window.localStorage.removeItem("devordead.v1.user");
+        } catch {
+          // ignore
+        }
+        if (!window.location.hash.startsWith("#/login")) {
+          window.location.hash = "#/login";
+        }
+      }
       throw new ApiError(message, { status: response.status, code, details });
     }
 
@@ -155,8 +167,8 @@ export function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
   return apiRequest<T>(path, { method: "GET", signal });
 }
 
-export function apiPost<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  return apiRequest<T>(path, { method: "POST", body, signal });
+export function apiPost<T>(path: string, body?: unknown, signal?: AbortSignal, timeoutMs?: number): Promise<T> {
+  return apiRequest<T>(path, { method: "POST", body, signal, timeoutMs });
 }
 
 export function apiPut<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {

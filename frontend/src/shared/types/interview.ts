@@ -19,6 +19,8 @@ export interface TranscriptTurn {
   who: TranscriptSpeaker;
   text: string;
   timestamp?: string;
+  /** How the candidate produced the turn (speech recognition or typing). */
+  source?: "speech" | "text";
 }
 
 export interface StarCriterion {
@@ -38,6 +40,17 @@ export interface InterviewSession {
   problemId?: string;
   startedAt: string;
   initialTurns: TranscriptTurn[];
+  /** Server-fixed hard-stop deadline (BR1); reconnecting never extends it. */
+  deadlineAt: string;
+  serverTime: string;
+  remainingSec: number;
+  status: "active" | "finalized";
+  stageIndex: number;
+  turns: TranscriptTurn[];
+  code?: string | null;
+  language?: ProgrammingLanguage | null;
+  reportId?: string | null;
+  starCovered?: Partial<Record<"S" | "T" | "A" | "R", boolean>> | null;
 }
 
 export interface SessionSnapshot {
